@@ -169,7 +169,7 @@ function wipe(els) {
    les transitions et « plouf » à bulles pour la flaque. Activables dans « Autre ». */
 const sfx = (() => {
   let ctx = null, out = null, wet = null;
-  let on = (() => { try { return localStorage.getItem('cv-sfx') !== 'off'; } catch { return true; } })();
+  let on = (() => { try { return localStorage.getItem('cv-sfx2') !== 'off'; } catch { return true; } })();
 
   // réverbération générée (petite salle « aquatique ») : donne de l'espace aux sons
   function impulse(c, seconds = 1.3, decay = 3.2) {
@@ -237,12 +237,62 @@ const sfx = (() => {
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + .004); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
     o.connect(g).connect(bus(at, pan, .8)); o.start(at); o.stop(at + dur + .03);
   }
+  // --- instruments du mode ville (originaux) ---
+  // piano électrique (FM ratio 1) : attaque douce, timbre qui se ferme
+  const ep = (freq, at, dur, { gain = .1, pan = 0, send = .8 } = {}) => glass(freq, at, dur, { gain, ratio: 1, index: 3, pan, send });
+  const snap = (at, g = .16) => noise(at, .05, { from: 1900, to: 1500, q: 2.5, gain: g, send: .4 });          // claquement sec
+  const hat = (at, g = .05) => noise(at, .03, { type: 'highpass', from: 8500, to: 9500, q: .7, gain: g, send: .15 }); // petite cymbale
+  function boom(at, g = .3) {                                                     // coup sourd
+    const o = ctx.createOscillator(), gg = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(42, at + .35);
+    gg.gain.setValueAtTime(0, at); gg.gain.linearRampToValueAtTime(g, at + .008); gg.gain.exponentialRampToValueAtTime(.0001, at + .45);
+    o.connect(gg).connect(bus(at, 0, .4)); o.start(at); o.stop(at + .5);
+  }
+  // stab « cuivres » : accord en dents de scie, filtre qui se referme d'un coup (attaque très sèche)
+  function stab(freqs, at, dur, { gain = .06, cut = 5200, end = 500, pan = 0, send = .5 } = {}) {
+    const f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'lowpass'; f.Q.value = 3;
+    f.frequency.setValueAtTime(cut, at); f.frequency.exponentialRampToValueAtTime(end, at + dur * .7);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + .006); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+    f.connect(g).connect(bus(at, pan, send));
+    freqs.forEach((fr) => [-7, 7].forEach((det) => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(fr, at); o.detune.value = det;
+      o.connect(f); o.start(at); o.stop(at + dur + .05);
+    }));
+  }
+  // caisse claire : corps + timbre (bruit) très court
+  function snare(at, g = .16, pan = 0) {
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(240, at); o.frequency.exponentialRampToValueAtTime(150, at + .08);
+    og.gain.setValueAtTime(g * .7, at); og.gain.exponentialRampToValueAtTime(.0001, at + .1);
+    o.connect(og).connect(bus(at, pan, .5)); o.start(at); o.stop(at + .12);
+    noise(at, .14, { type: 'highpass', from: 2200, to: 1800, q: .8, gain: g, panFrom: pan, panTo: pan, send: .6 });
+  }
+  // éclat de verre : grains aigus + tintements aléatoires qui s'éparpillent dans le stéréo
+  function shatter(at, g = .1) {
+    noise(at, .09, { type: 'highpass', from: 5000, to: 9000, q: .6, gain: g * 1.4, send: .9 });
+    for (let k = 0; k < 9; k++) {
+      const a = at + .01 + k * .022 + Math.random() * .02, pan = (Math.random() - .5) * 1.6;
+      glass(2800 + Math.random() * 3400, a, .12 + Math.random() * .15, { gain: g * .45, ratio: 3.7 + Math.random(), index: 2.5, pan, send: 1 });
+    }
+  }
+  // tic sec type bord de caisse
+  function rim(at, g = .07, pan = 0) {
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = 'square'; o.frequency.setValueAtTime(1750, at);
+    og.gain.setValueAtTime(g, at); og.gain.exponentialRampToValueAtTime(.0001, at + .035);
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+    o.connect(hp).connect(og).connect(bus(at, pan, .2)); o.start(at); o.stop(at + .05);
+  }
+  // lame : souffle très bref qui balaie de l'aigu au très aigu
+  const swish = (at, dir = 1, g = .12) => noise(at, .16, { type: 'bandpass', from: 1800, to: 9000, q: 2.2, gain: g, panFrom: -.8 * dir, panTo: .8 * dir, send: .4 });
+  const isCity = () => document.body.classList.contains('theme-city');
   const play = (fn) => { const c = ready(); if (c) fn(c.currentTime + .005); };
   const panOf = (i) => ((i ?? 2.5) / 5 - .5) * .9;          // la rubrique haute à gauche, la basse à droite
 
-  return {
+  const api = {
     get on() { return on; },
-    toggle() { on = !on; try { localStorage.setItem('cv-sfx', on ? 'on' : 'off'); } catch {} if (on) this.confirm(); },
+    toggle() { on = !on; try { localStorage.setItem('cv-sfx2', on ? 'on' : 'off'); } catch {} if (on) this.confirm(); },
     unlock() { ready(); },
     // déplacement : « tic » de verre + micro-clic, légèrement panoramiqué selon la rubrique
     move: (i) => play((t) => {
@@ -279,7 +329,45 @@ const sfx = (() => {
         drop(a, 500 + Math.random() * 350, 1300 + Math.random() * 900, .06, .05, (Math.random() - .5) * 1.2);
       }
     }),
+    // entrée dans la ville : verre qui éclate, coup de basse, stab de cuivres sur l'accord final
+    enterCity: () => play((t) => {
+      shatter(t, .12);
+      boom(t + .02, .34);
+      noise(t + .05, .42, { from: 400, to: 7500, q: .9, gain: .1, send: .6 });
+      stab([146.8, 220, 277.2, 349.2], t + .44, .5, { gain: .05, cut: 6000, end: 700 });
+      snare(t + .44, .17);
+    }),
+    // retour à l'océan : stab qui retombe + goutte d'eau
+    leaveCity: () => play((t) => {
+      stab([440, 349.2, 261.6], t, .28, { gain: .04, cut: 4000, end: 400 });
+      swish(t + .05, -1, .08);
+      drop(t + .3, 420, 1500, .09, .12);
+    }),
   };
+  // version ville (collage punk / acid-jazz, sons originaux) : tics secs, cuivres, caisse claire, verre
+  const CITY = {
+    // déplacement : tic de bord de caisse + petite lame panoramiquée
+    move: (i) => play((t) => { const pan = panOf(i); rim(t, .075, pan); swish(t, pan < 0 ? -1 : 1, .045); }),
+    // survol dans les pages : tic très court
+    hover: () => play((t) => rim(t, .04)),
+    // validation : stab de cuivres (accord de 9e) + caisse claire + éclat de verre
+    confirm: () => play((t) => {
+      stab([293.7, 370, 440, 554.4], t, .34, { gain: .055, cut: 6500, end: 650 });
+      snare(t, .15);
+      shatter(t + .03, .07);
+    }),
+    // retour : deux stabs courts qui descendent
+    back: () => play((t) => {
+      stab([392, 493.9], t, .12, { gain: .045, cut: 4500, end: 700, pan: .2 });
+      stab([329.6, 415.3], t + .08, .2, { gain: .045, cut: 3800, end: 500, pan: -.2 });
+      rim(t + .08, .05);
+    }),
+    // transition : coup de lame qui traverse l'écran + claquement
+    whoosh: (dir = 1) => play((t) => { swish(t, dir, .15); swish(t + .09, -dir, .08); snare(t + .2, .1); }),
+    splash: () => play((t) => { boom(t, .2); shatter(t + .01, .08); }),
+  };
+  for (const k of Object.keys(CITY)) { const ocean = api[k]; api[k] = (...a) => (isCity() ? CITY[k] : ocean)(...a); }
+  return api;
 })();
 // le contexte audio ne peut démarrer qu'après un geste : on le prépare au 1er clic / touche
 addEventListener('pointerdown', () => sfx.unlock(), { once: true, capture: true });
@@ -487,6 +575,7 @@ function setView(v) {
   document.body.dataset.view = v;
   renderPrompt();
   world.setMode(v === 'page' ? 'under' : 'above', state.page);
+  cityBg?.setShot(v === 'page' ? state.page : null);   // fond 2D de la ville : un plan par rubrique
 }
 
 /* =========================================================
@@ -501,13 +590,74 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!(window.CSS && CSS.registerProperty)) document.documentElement.classList.add('no-atprop');
 
 // quelle transition pour quelle catégorie (modifiable librement)
-const TRANSITION_OF = { profil: 'panel', projets: 'water', competences: 'blades', parcours: 'iris', contact: 'panel', autre: 'water' };
+const TRANSITION_OCEAN = { profil: 'panel', projets: 'water', competences: 'blades', parcours: 'iris', contact: 'panel', autre: 'water' };
+// mode ville : transitions propres (déchirure, éclats, collage déchiré, rayons)
+const TRANSITION_CITY = { profil: 'rip', projets: 'shards', competences: 'collage', parcours: 'rays', contact: 'shards', autre: 'rip' };
+const TRANSITION_OF = new Proxy({}, { get: (_, k) => (document.body.classList.contains('theme-city') ? TRANSITION_CITY : TRANSITION_OCEAN)[k] });
 
 const restart = (el, ...cls) => { el.classList.remove(...cls); void el.offsetWidth; el.classList.add(...cls); };
 const centerOf = (el) => {
   const r = el?.getBoundingClientRect();
   return r ? { x: (r.left + r.width / 2) / innerWidth * 100, y: (r.top + r.height / 2) / innerHeight * 100 } : { x: 50, y: 50 };
 };
+
+/* Transitions du mode ville : une seule fabrique (phase 1 « is-in », échange sous couverture,
+   phase 2 « is-out » deux images plus tard pour absorber l'image lourde de la nouvelle vue) */
+function p5fx(id, cover, total, fromOrigin = false) {
+  return {
+    run(dir, o) {
+      const el = $(id);
+      if (fromOrigin) { el.style.setProperty('--x', `${o.x}%`); el.style.setProperty('--y', `${o.y}%`); }
+      el.classList.remove('is-in', 'is-out'); void el.offsetWidth; el.classList.add('is-in');
+      return cover;
+    },
+    swap() { requestAnimationFrame(() => requestAnimationFrame(() => $(id).classList.add('is-out'))); },
+    done() { $(id).classList.remove('is-in', 'is-out'); },
+    total,
+  };
+}
+// éclats : éventail de triangles autour d'un point décentré, chacun vole depuis/vers l'extérieur
+(() => {
+  const box = $('p5Shards'), C = [46, 54];
+  const P = [[0, 0], [34, 0], [68, 0], [100, 0], [100, 44], [100, 100], [62, 100], [26, 100], [0, 100], [0, 52]];
+  const tone = ['bg-r', 'bg-k', 'bg-r', 'bg-w', 'bg-k', 'bg-r', 'bg-k', 'bg-r', 'bg-w', 'bg-k'];
+  P.forEach((p, k) => {
+    const q = P[(k + 1) % P.length], i = document.createElement('i');
+    i.className = tone[k];
+    i.style.clipPath = `polygon(${C[0]}% ${C[1]}%, ${p[0]}% ${p[1]}%, ${q[0]}% ${q[1]}%)`;
+    const gx = (C[0] + p[0] + q[0]) / 3, gy = (C[1] + p[1] + q[1]) / 3;      // centre de l'éclat
+    const dx = gx - C[0], dy = gy - C[1], n = Math.hypot(dx, dy) || 1;
+    i.style.cssText += `;--ox:${gx}%;--oy:${gy}%;--tx:${dx / n * 120}vw;--ty:${dy / n * 120}vh;--r:${(k % 2 ? 1 : -1) * (40 + k * 7)}deg;`
+      + `--ex:${-dy / n * 110 + dx / n * 40}vw;--ey:${dx / n * 110 + dy / n * 40}vh;--er:${(k % 2 ? -1 : 1) * 70}deg;`
+      + `--d:${k * 12}ms;--d2:${(P.length - k) * 10}ms`;
+    box.append(i);
+  });
+})();
+// déchirure : contour en dents de scie le long de la diagonale (généré une fois)
+(() => {
+  const box = $('p5Rip'), [a, b2] = box.querySelectorAll('i'), u = box.querySelector('u');
+  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const tear = [];
+  for (let k = 0; k <= 28; k++) { const t = k / 28, j = (rnd() - .5) * 7; tear.push([-5 + 110 * t + j * .7, 105 - 110 * t + j * .7]); }
+  const off = (d) => tear.map(([x, y]) => `${(x + d).toFixed(1)}% ${(y + d).toFixed(1)}%`);
+  a.style.clipPath = `polygon(-5% -5%, ${off(1.6).join(',')})`;                         // moitié haut-gauche (déborde un peu)
+  b2.style.clipPath = `polygon(105% 105%, ${off(-1.6).reverse().join(',')})`;          // moitié bas-droite
+  u.style.clipPath = `polygon(${off(.9).join(',')}, ${off(-.9).reverse().join(',')})`;  // liseré blanc de la déchirure
+})();
+// collage : bandes aux bords déchirés (contour généré une fois)
+(() => {
+  const box = $('p5Collage'), tone = ['bg-k', 'bg-r', 'bg-w', 'bg-k', 'bg-r', 'bg-k', 'bg-r', 'bg-k'];
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 8; k++) {
+    const top = [], bot = [];
+    for (let x = 0; x <= 100; x += 2.5) { top.push(`${x}% ${(rnd() * 9).toFixed(1)}%`); bot.push(`${100 - x}% ${(91 + rnd() * 9).toFixed(1)}%`); }
+    const i = document.createElement('i'), side = k % 2 ? 1 : -1;
+    i.className = tone[k];
+    i.style.cssText = `top:${-24 + k * 18}%;clip-path:polygon(${top.join(',')},${bot.join(',')});`
+      + `--from:${side * 130}%;--to:${-side * 130}%;--d:${k * 20}ms;--d2:${k * 18}ms`;
+    box.append(i);
+  }
+})();
 
 const FX = {
   /* 1. Lames diagonales qui couvrent l'écran */
@@ -541,6 +691,12 @@ const FX = {
       return puddleTransition({ x: o.x / 100 * innerWidth, y: o.y / 100 * innerHeight, cover: 300, reveal: 540, onCovered: swap });
     },
   },
+
+  /* --- transitions du mode ville (collage punk) : .is-in couvre, .is-out révèle --- */
+  shards: p5fx('p5Shards', 420, 960),
+  collage: p5fx('p5Collage', 470, 1010),
+  rays: p5fx('p5Rays', 440, 930, true),
+  rip: p5fx('p5Rip', 400, 900),
 
   /* 4. Iris : un disque tramé + anneau cyan partent de l'élément cliqué, puis se referment au centre */
   iris: {
@@ -637,6 +793,17 @@ function closePage() {
   });
 }
 
+/* Intro de la ville : le papier déchiré s'ouvre sur la ville, la caméra tombe du ciel en vrille */
+function cityIntro() {
+  cityBg.playIntro(INTRO_MS - 250);
+  const el = $('p5Rip');
+  el.classList.add('p5-instant', 'is-in');               // déjà fermé dès la 1re image
+  void el.offsetWidth;
+  el.classList.remove('p5-instant');
+  setTimeout(() => el.classList.add('is-out'), 380);
+  setTimeout(() => el.classList.remove('is-in', 'is-out'), 1000);
+}
+
 /* Intro → menu */
 let introTimer = 0;
 function endIntro() {
@@ -660,6 +827,68 @@ function toggleLang() {
   document.querySelector('.opt[data-act="lang"]')?.focus({ preventScroll: true });
   toast(ui('langSet'));
 }
+
+/* ---------- Décor : clic sur la lune = océan ⇄ ville ---------- */
+let theme = (() => { try { return localStorage.getItem('cv-theme') === 'city' ? 'city' : 'ocean'; } catch { return 'ocean'; } })();
+document.body.classList.toggle('theme-city', theme === 'city');
+
+/* Fond 2D animé de la ville (city-bg.js, collage rouge/noir/blanc) : remplace la 3D en mode ville.
+   La lune y garde la place qu'elle avait à l'écran dans le menu (mémorisée en % ; rayon relatif). */
+let CityBg = null, cityBg = null;
+const cityBgReady = import('./city-bg.js?v=20261203002516').then((m) => { CityBg = m; }).catch(() => {});
+function moonSpot() {
+  let m = null;
+  try { m = JSON.parse(localStorage.getItem('cv-moon') || 'null'); } catch {}
+  const x = m?.x ?? 55, y = m?.y ?? 32, k = m?.k ?? .075;
+  return { x, y, r: k * Math.min(innerWidth, innerHeight) };
+}
+function rememberMoon(m) {
+  if (!m || !Number.isFinite(m.r)) return;
+  try { localStorage.setItem('cv-moon', JSON.stringify({ x: m.x, y: m.y, k: m.r / Math.min(innerWidth, innerHeight) })); } catch {}
+}
+function applyCityBg(on) {
+  if (on && !CityBg) { cityBgReady.then(() => { if (theme === 'city') applyCityBg(true); }); return; }
+  if (on) {
+    if (!cityBg) cityBg = CityBg.createCityBackground({ mount: document.body, moon: moonSpot() });
+    else cityBg.setMoon(moonSpot());
+    cityBg.start();                                    // 1re image dessinée tout de suite
+  } else cityBg?.stop();
+  document.body.classList.toggle('city-2d', !!(on && cityBg));
+  world.paused = !!(on && cityBg);
+}
+addEventListener('resize', () => { if (cityBg && theme === 'city') cityBg.setMoon(moonSpot()); }, { passive: true });
+if (theme === 'city') applyCityBg(true);
+// la lune cliquable : celle du fond 2D en ville, celle de la 3D sur l'océan
+function moonAt(cx, cy) {
+  if (theme === 'city' && cityBg) { const s = moonSpot(); return { hit: cityBg.moonHit(cx, cy), x: s.x, y: s.y }; }
+  return world.moonHit(cx, cy);
+}
+function toggleTheme(origin) {
+  if (state.busy) return;
+  const next = theme === 'city' ? 'ocean' : 'city';
+  if (next === 'city') sfx.enterCity(); else sfx.leaveCity();
+  transition(next === 'city' ? 'rays' : 'iris', 'in', origin, () => {   // rayons depuis la lune pour entrer, iris pour revenir
+    theme = next;
+    if (next === 'city') rememberMoon(world.moonHit(0, 0));   // même place de lune dans le fond 2D
+    world.setTheme(next);
+    applyCityBg(next === 'city');
+    cityBg?.setShot(state.view === 'page' ? state.page : null);
+    music.useTheme(next);
+    document.body.classList.toggle('theme-city', next === 'city');
+    try { localStorage.setItem('cv-theme', next); } catch {}
+  });
+}
+// clic / survol de la lune (dans le menu, hors boutons)
+addEventListener('click', (e) => {
+  if (state.view !== 'menu' || e.target.closest?.('.mitem, .player, .menu__status, button, a')) return;
+  const m = moonAt(e.clientX, e.clientY);
+  if (m?.hit) toggleTheme({ x: m.x, y: m.y });
+});
+addEventListener('pointermove', (e) => {
+  if (state.view !== 'menu') { document.body.classList.remove('moon-hover'); return; }
+  const m = moonAt(e.clientX, e.clientY);
+  document.body.classList.toggle('moon-hover', !!m?.hit && !e.target.closest?.('.mitem, .player'));
+}, { passive: true });
 
 /* ---------- 7. Événements ---------- */
 // SFX de survol dans les pages : un son par nouvel élément survolé (pas de rafale)
@@ -731,27 +960,49 @@ function tickHud() {
    Pistes de ./musique/ : playlist.json si non vide, sinon liste du dossier
    (serveur local type `python3 -m http.server`). */
 const music = (() => {
-  const DIR = 'musique/';
+  // océan : ./musique/ ; ville : ./musique_2/ (même format, playlist.json ou liste du dossier)
+  const DIRS = { ocean: 'musique/', city: 'musique_2/' };
+  const startTheme = (() => { try { return localStorage.getItem('cv-theme') === 'city' ? 'city' : 'ocean'; } catch { return 'ocean'; } })();
+  let DIR = DIRS[startTheme];
   const EXT = /\.(mp3|ogg|oga|wav|m4a|aac|flac|opus|webm)$/i;
   const audio = $('audio'), player = $('player');
   const titleBox = player.querySelector('.player__title'), titleEl = $('trackTitle');
   let tracks = [], cur = 0, errors = 0;
   const prettify = (f) => decodeURIComponent(f.split('/').pop()).replace(EXT, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
 
-  async function load() {
-    let list = [];
-    try { const r = await fetch(DIR + 'playlist.json', { cache: 'no-store' }); if (r.ok) list = await r.json(); } catch {}
+  async function listOf(dir) {
+    let list = [], out = [];
+    try { const r = await fetch(dir + 'playlist.json', { cache: 'no-store' }); if (r.ok) list = await r.json(); } catch {}
     if (Array.isArray(list) && list.length) {
-      tracks = list.map((x) => (typeof x === 'string' ? { file: x } : x)).filter((x) => x && typeof x.file === 'string')
-        .map((x) => ({ src: DIR + encodeURIComponent(x.file.split('/').pop()), title: String(x.title || prettify(x.file)) }));
+      out = list.map((x) => (typeof x === 'string' ? { file: x } : x)).filter((x) => x && typeof x.file === 'string')
+        .map((x) => ({ src: dir + encodeURIComponent(x.file.split('/').pop()), title: String(x.title || prettify(x.file)) }));
     } else {
       try {
-        const html = await (await fetch(DIR, { cache: 'no-store' })).text();
-        const files = [...html.matchAll(/href="([^"?#]+)"/g)].map((m) => m[1]).filter((f) => EXT.test(f) && !f.includes('/'));
-        tracks = [...new Set(files)].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }))
-          .map((f) => ({ src: DIR + f, title: prettify(f) }));
-      } catch { tracks = []; }
+        const r = await fetch(dir, { cache: 'no-store' });
+        if (r.ok) {
+          const files = [...(await r.text()).matchAll(/href="([^"?#]+)"/g)].map((m) => m[1]).filter((f) => EXT.test(f) && !f.includes('/'));
+          out = [...new Set(files)].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).map((f) => ({ src: dir + f, title: prettify(f) }));
+        }
+      } catch {}
     }
+    return out;
+  }
+  // change de playlist selon le décor ; si la ville n'a pas de musique, on garde celle en cours
+  let dirToken = 0;
+  async function useTheme(th) {
+    const dir = DIRS[th] || DIRS.ocean;
+    if (dir === DIR) return;
+    const token = ++dirToken, list = await listOf(dir);
+    if (token !== dirToken || !list.length) return;
+    const was = !audio.paused;
+    DIR = dir; tracks = list; errors = 0;
+    player.classList.remove('is-empty');
+    show(0);
+    if (was) play();
+  }
+  async function load() {
+    tracks = await listOf(DIR);
+    if (!tracks.length && DIR !== DIRS.ocean) { DIR = DIRS.ocean; tracks = await listOf(DIR); }   // ville sans musique : celle de l'océan
     player.classList.toggle('is-empty', !tracks.length);
     if (tracks.length) show(0); else relabel();
   }
@@ -777,8 +1028,9 @@ const music = (() => {
   function show(i) {
     cur = (i + tracks.length) % tracks.length;
     const tr = tracks[cur], token = ++loadToken;
-    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+    const oldBlob = blobUrl; blobUrl = null;
     audio.src = tr.src;                                 // flux direct immédiat
+    if (oldBlob) setTimeout(() => URL.revokeObjectURL(oldBlob), 0);   // après le changement de source
     supportsRange(tr.src).then(async (ok) => {
       if (ok || token !== loadToken) return;
       try {
@@ -807,12 +1059,18 @@ const music = (() => {
     });
   }
   // play() est appelé directement dans le geste de l'utilisateur (sinon le navigateur bloque le son)
-  async function play() {
+  async function play(retry = 2) {
     if (!tracks.length) return;
     try { await audio.play(); }
     catch (err) {
       if (err?.name === 'NotAllowedError') { player.classList.add('wants-tap'); return false; }   // son bloqué par le navigateur
-      toast(ui('playErr'));
+      // AbortError : la source a changé pendant le démarrage (piste suivante, copie en mémoire,
+      // changement de décor) → on relance quand la nouvelle source est prête, sans message d'erreur
+      if (err?.name === 'AbortError') {
+        if (retry > 0) { await new Promise((r) => audio.addEventListener('canplay', r, { once: true })); return play(retry - 1); }
+        return false;
+      }
+      if (audio.error) toast(ui('playErr'));            // seulement si le fichier est vraiment illisible
     }
     return !audio.paused;
   }
@@ -829,7 +1087,7 @@ const music = (() => {
   audio.addEventListener('ended', () => { show(cur + 1); play(); });
   audio.addEventListener('timeupdate', () => { if (audio.duration) $('trackBar').style.width = `${(audio.currentTime / audio.duration) * 100}%`; });
   audio.addEventListener('error', () => {
-    if (!tracks.length || !audio.getAttribute('src')) return;
+    if (!tracks.length || !audio.getAttribute('src') || audio.error?.code === 1 || audio.src.startsWith('blob:') && !blobUrl) return;   // chargement interrompu : pas une erreur
     toast(ui('playErr'));                               // fichier introuvable ou format non lu par ce navigateur
     if (++errors < tracks.length) { show(cur + 1); play(); }
   });
@@ -919,14 +1177,14 @@ const music = (() => {
     }
   });
 
-  return { relabel };
+  return { relabel, useTheme };
 })();
 
 /* ---------- 9. Décor 3D (Three.js) ---------- */
 const THREE_URL = './vendor/three.module.js';   // Three.js r170 auto-hébergé (licence MIT)
 const pointer = { x: 0, y: 0 };
 addEventListener('pointermove', (e) => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; }, { passive: true });
-const world = { setMode() {}, playIntro() {} };   // remplacé quand Three.js est chargé
+const world = { setMode() {}, playIntro() {}, setTheme() {}, moonHit() { return null; }, paused: false };   // remplacé quand Three.js est chargé
 // résolue quand le décor 3D a produit sa première image (ou s'il est indisponible)
 let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
 
@@ -946,15 +1204,21 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   camera.position.set(0, 2.2, 14);
 
   // ciel
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.ShaderMaterial({
+  // ciel : dégradé bleu nuit (océan) ou rouge sang → noir (ville), selon uCity
+  const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
+    uniforms: { uCity: { value: 0 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `varying vec3 vP; void main(){
+    fragmentShader: `uniform float uCity; varying vec3 vP; void main(){
       float h = clamp(vP.y * 1.4, 0., 1.);
-      vec3 c = mix(vec3(.0,.33,.7), vec3(.03,.12,.33), smoothstep(0., .25, h));
-      c = mix(c, vec3(.01,.04,.12), smoothstep(.25, 1., h));
+      vec3 hor = mix(vec3(.0,.33,.7), vec3(.30,.02,.05), uCity);
+      vec3 mid = mix(vec3(.03,.12,.33), vec3(.05,.0,.01), uCity);
+      vec3 top = mix(vec3(.01,.04,.12), vec3(.0,.0,.0), uCity);
+      vec3 c = mix(hor, mid, smoothstep(0., .25, h));
+      c = mix(c, top, smoothstep(.25, 1., h));
       gl_FragColor = vec4(c, 1.); }`,
-  })));
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), skyMat));
 
   // étoiles
   const sp = new Float32Array(2200 * 3);
@@ -1082,10 +1346,10 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   const moonDir = new THREE.Vector3(14, 34, -150).normalize();
   const cloudMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
-    uniforms: { uTime: { value: 0 }, uMoon: { value: moonDir } },
+    uniforms: { uTime: { value: 0 }, uMoon: { value: moonDir }, uCity: { value: 0 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `
-      uniform float uTime; uniform vec3 uMoon; varying vec3 vP;
+      uniform float uTime; uniform vec3 uMoon; uniform float uCity; varying vec3 vP;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
         return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
@@ -1109,13 +1373,15 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
         float nearMoon = pow(max(dot(d, uMoon), 0.), 10.);
         lit = clamp(lit + nearMoon * .35, 0., 1.);
         // 3 aplats nets : ombre bleu nuit, ton bleu électrique, lumière glace
-        vec3 cShadow = vec3(.04, .11, .27), cMid = vec3(.05, .38, .78), cLight = vec3(.78, .95, 1.);
+        vec3 cShadow = mix(vec3(.04, .11, .27), vec3(.10, .0, .02), uCity);
+        vec3 cMid = mix(vec3(.05, .38, .78), vec3(.62, .03, .08), uCity);
+        vec3 cLight = mix(vec3(.78, .95, 1.), vec3(1., .86, .86), uCity);
         vec3 col = lit < .42 ? cShadow : (lit < .70 ? cMid : cLight);
 
         // contour : silhouette nette + fin liseré cyan à l'extérieur uniquement
         float body = smoothstep(.560, .566, n);
         float rim = smoothstep(.548, .553, n) - body;
-        col = mix(col, vec3(.16, .90, 1.), clamp(rim, 0., 1.));
+        col = mix(col, mix(vec3(.16, .90, 1.), vec3(1., .18, .22), uCity), clamp(rim, 0., 1.));
         float alpha = max(body * .97, rim * .95) * band;
         if (alpha < .01) discard;
         gl_FragColor = vec4(col, alpha);
@@ -1130,9 +1396,260 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   const FN = 260, fp = new Float32Array(FN * 3);
   for (let i = 0; i < FN; i++) fp.set([(Math.random() - .5) * 60, Math.random() * 20 - 1, -Math.random() * 60], i * 3);
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
-  scene.add(new THREE.Points(fg, new THREE.PointsMaterial({ color: 0x29e6ff, size: .3, map: dotTexture('glow'), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })));
+  const flyMat = new THREE.PointsMaterial({ color: 0x29e6ff, size: .3, map: dotTexture('glow'), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false });
+  scene.add(new THREE.Points(fg, flyMat));
 
   // cadrages : au-dessus de l'eau (menu) / sous l'eau (pages)
+  /* ---------- DÉCOR VILLE (original) : grand carrefour de nuit ----------
+     Avenue face à la caméra + rue transversale, passages piétons zébrés, immeubles aux fenêtres
+     variées et enseignes néon (sans texte).
+     L'avenue reste dégagée : la lune garde exactement sa place à l'écran. */
+  const cityGroup = new THREE.Group(); cityGroup.visible = false; scene.add(cityGroup);
+  const cityMats = [];
+  const ROAD_X = 9, CROSS_Z0 = -38, CROSS_Z1 = -18;            // avenue |x|<9, rue transversale z ∈ [-38,-18]
+  const cityMat = new THREE.ShaderMaterial({
+    uniforms: { uFog: { value: new THREE.Color(0x070102) }, uTime: { value: 0 }, uRound: { value: 0 }, uGlass: { value: 0 } },
+    vertexShader: `
+      varying vec3 vW; varying vec3 vN; varying float vSeed; varying vec3 vScale;
+      void main(){
+        vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.);
+        vW = w.xyz; vN = normal;
+        vScale = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: `
+      uniform vec3 uFog; uniform float uTime; uniform float uRound; uniform float uGlass;
+      varying vec3 vW; varying vec3 vN; varying float vSeed; varying vec3 vScale;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+      void main(){
+        float y = vW.y + 1.5;
+        // --- tour de verre : façade bleu nuit réfléchissante, trame fine, quelques étages allumés ---
+        if (uGlass > .5 && abs(vN.y) < .5) {
+          vec2 g = abs(vN.x) > .5 ? vec2(vW.z, y) : vec2(vW.x, y);
+          float refl = smoothstep(0., vScale.y, y);
+          vec3 c = mix(vec3(.02, .03, .07), vec3(.10, .16, .30), refl) * (abs(vN.x) > .5 ? .8 : 1.);
+          vec2 fr = fract(g / vec2(1.6, 1.25));
+          float frame = 1. - step(.05, fr.x) * step(.06, fr.y);
+          c += vec3(.25, .3, .45) * frame * .35;
+          float row = hash(vec2(floor(g.y / 1.25), vSeed * 31.));
+          c += vec3(.75, .88, 1.) * step(.82, row) * (1. - frame) * .55;
+          c += vec3(.35, .02, .05) * smoothstep(vScale.y * .6, vScale.y, y) * .2;
+          float fogG = smoothstep(30., 170., length(vW - cameraPosition));
+          gl_FragColor = vec4(mix(c, uFog, fogG), 1.); return;
+        }                                    // hauteur au-dessus du sol
+        float seed2 = fract(vSeed * 7.31);
+        // béton sombre, faces latérales un peu plus sombres (volume), toits presque noirs
+        vec3 base = mix(vec3(.045, .043, .05), vec3(.07, .035, .045), vSeed);
+        float shade = abs(vN.y) > .5 ? .55 : (uRound > .5 ? .7 + .3 * max(0., dot(vN, normalize(vec3(-.4, 0., 1.)))) : (abs(vN.x) > .5 ? .78 : 1.));
+        vec3 col = base * shade;
+        if (abs(vN.y) < .5) {
+          vec2 uv = uRound > .5 ? vec2(atan(vN.z, vN.x) * vScale.x * .5, y)
+                               : (abs(vN.x) > .5 ? vec2(vW.z, y) : vec2(vW.x, y));
+          float floorH = 1.25;
+          float fl = fract(uv.y / floorH);
+          // dalles d'étage : fine ligne plus claire entre chaque niveau
+          col += vec3(.05) * (1. - smoothstep(.0, .06, fl)) * shade;
+          // 3 styles de façade selon l'immeuble : grille, bandeaux continus, bandes verticales
+          float win;
+          vec2 cell;
+          if (seed2 < .45) {                                   // grille de fenêtres
+            vec2 f = fract(vec2(uv.x / 1.1, uv.y / floorH)); cell = floor(vec2(uv.x / 1.1, uv.y / floorH));
+            win = step(.16, f.x) * step(f.x, .84) * step(.22, f.y) * step(f.y, .82);
+          } else if (seed2 < .75) {                            // bandeaux vitrés horizontaux (bureaux)
+            cell = floor(vec2(uv.x / 3.2, uv.y / floorH));
+            win = step(.25, fl) * step(fl, .85) * step(.04, fract(uv.x / 1.6));
+          } else {                                             // bandes verticales (tour moderne)
+            vec2 f = fract(vec2(uv.x / .9, uv.y / (floorH * 3.)));
+            cell = floor(vec2(uv.x / .9, uv.y / (floorH * 3.)));
+            win = step(.3, f.x) * step(f.x, .7) * step(.04, f.y);
+          }
+          float r = hash(cell + vSeed * 91.7);
+          vec3 pal = vSeed < .35 ? vec3(1., .92, .78) : vSeed < .55 ? vec3(1., .76, .38) : vSeed < .8 ? vec3(1., .2, .24) : vec3(1., .34, .78);
+          float lit = step(.52, r);
+          // vitres éteintes légèrement réfléchissantes, vitres allumées qui scintillent un peu
+          col = mix(col, vec3(.07, .07, .1) * shade, win * (1. - lit));
+          col += pal * win * lit * (.75 + .25 * sin(uTime * .5 + r * 50.));
+          // rez-de-chaussée : vitrines lumineuses le long de la rue
+          if (y < 3.4) {
+            // vitrines : vitres sombres éclairées de l'intérieur (lueur douce), montants, auvent néon fin
+            vec2 f = fract(vec2(uv.x / 3.4, 0.));
+            float shopId = hash(floor(vec2(uv.x / 3.4, vSeed * 13.)));
+            float shop = step(.08, f.x) * step(f.x, .92) * step(.5, y) * step(y, 2.6);
+            float mull = 1. - step(.04, abs(fract(uv.x / 1.13) - .5) * 2.);      // montants des vitrines
+            vec3 sc = shopId > .66 ? vec3(1., .78, .5) : shopId > .33 ? vec3(1., .28, .4) : vec3(.4, .55, .9);
+            float on = step(.3, shopId);                                          // certaines vitrines éteintes
+            vec3 glass = mix(vec3(.04, .035, .05), sc * .38 * (.6 + .4 * (1. - y / 2.6)), on);
+            col = mix(base * .55, glass * (1. - mull * .7), shop);
+            col += sc * .55 * on * smoothstep(3.0, 3.12, y) * (1. - smoothstep(3.12, 3.22, y));   // auvent néon fin
+          }
+          // corniche claire en haut de chaque volume + lueur rouge de la ville sur le haut des façades
+          float top = vScale.y;
+          col += vec3(.12) * smoothstep(top - .35, top - .1, y) * shade;
+          col += vec3(.35, .02, .05) * smoothstep(top * .55, top, y) * .25;
+        }
+        float fogF = smoothstep(30., 170., length(vW - cameraPosition));
+        gl_FragColor = vec4(mix(col, uFog, fogF), 1.);
+      }`,
+  });
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const onRoad = (x, z, w, d) => Math.abs(x) - w / 2 < ROAD_X + 1 || (z + d / 2 > CROSS_Z0 - 1 && z - d / 2 < CROSS_Z1 + 1);
+  {
+    const N = 300, geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, .5, 0);
+    const blocks = new THREE.InstancedMesh(geo, cityMat, N * 4);    // immeubles classiques, socles, gradins
+    const roundMat = cityMat.clone(); roundMat.uniforms.uRound.value = 1;
+    const glassMat = cityMat.clone(); glassMat.uniforms.uGlass.value = 1;
+    cityMats.push(roundMat, glassMat);
+    const cyl = new THREE.CylinderGeometry(.5, .5, 1, 24); cyl.translate(0, .5, 0);
+    const rounds = new THREE.InstancedMesh(cyl, roundMat, 60);
+    const glass = new THREE.InstancedMesh(geo, glassMat, 80);
+    const tips = [], boards = [];
+    const m = new THREE.Matrix4(); let k = 0, kr = 0, kg = 0, n = 0, guard = 0;
+    while (n < N && guard++ < 20000) {
+      const w = rnd(6, 13), d = rnd(6, 13);
+      const z = rnd(-175, -8), x = (Math.random() < .5 ? -1 : 1) * rnd(ROAD_X + 1 + w / 2, 120);
+      if (onRoad(x, z, w, d)) continue;
+      const far = (-z) / 175;
+      let h = rnd(8, 50) * (1 - far * .5);
+      const moonX = 14 * (14 - z) / 164, lineY = 2.2 + 31.8 * (14 - z) / 164;   // jamais devant la lune
+      const cap = (x > -8 && x < moonX + 34) ? Math.max(3, lineY - 9) : Infinity;
+      h = Math.min(h, cap);
+      n++;
+      const type = Math.random();
+      if (type < .14 && h > 14 && kr < 60) {
+        // 1. TOUR RONDE (bandeaux vitrés tout autour) + couronne
+        const r = Math.min(w, d);
+        m.makeScale(r, h, r); m.setPosition(x, -1.5, z); rounds.setMatrixAt(kr++, m);
+        if (kr < 60) { m.makeScale(r * 1.12, .8, r * 1.12); m.setPosition(x, -1.5 + h, z); rounds.setMatrixAt(kr++, m); }
+      } else if (type < .30 && h > 18 && kg < 80) {
+        // 2. TOUR DE VERRE élancée (façade réfléchissante)
+        m.makeScale(w * .8, h, d * .8); m.setPosition(x, -1.5, z); glass.setMatrixAt(kg++, m);
+        if (h + 8 < cap) tips.push([x, -1.5 + h, z]);
+      } else if (type < .44) {
+        // 3. BLOC COMMERCIAL bas et large + panneau lumineux sur le toit
+        const hb = Math.min(h, rnd(6, 11));
+        m.makeScale(w * 1.3, hb, d * 1.2); m.setPosition(x, -1.5, z); blocks.setMatrixAt(k++, m);
+        if (hb + 6 < cap) boards.push([x - Math.sign(x) * (w * .65 - .2), -1.5 + hb, z, Math.sign(x)]);
+      } else if (type < .58 && h > 24) {
+        // 4. TOUR À GRADINS : 3 volumes de plus en plus étroits + flèche
+        const hs = [h * .45, h * .3, h * .25];
+        let yy = -1.5, ww = w, dd = d;
+        hs.forEach((hh) => { m.makeScale(ww, hh, dd); m.setPosition(x, yy, z); blocks.setMatrixAt(k++, m); yy += hh; ww *= .72; dd *= .72; });
+        if (h + 8 < cap) tips.push([x, yy, z]);
+      } else {
+        // 5. IMMEUBLE CLASSIQUE (socle + étage en retrait pour les plus hauts)
+        const h1 = h > 22 ? h * rnd(.45, .65) : h;
+        m.makeScale(w, h1, d); m.setPosition(x, -1.5, z); blocks.setMatrixAt(k++, m);
+        if (h > 22) {
+          const w2 = w * rnd(.6, .8), d2 = d * rnd(.6, .8);
+          m.makeScale(w2, h - h1, d2); m.setPosition(x + rnd(-.5, .5), -1.5 + h1, z + rnd(-.5, .5)); blocks.setMatrixAt(k++, m);
+          if (h > 34 && h + 8 < cap && Math.random() < .5) tips.push([x, -1.5 + h, z]);
+        }
+      }
+    }
+    rounds.count = kr; glass.count = kg;
+    cityGroup.add(rounds, glass);
+    // panneaux lumineux sur les toits des blocs commerciaux (formes abstraites, sans texte)
+    const BOARD = [0xff2bd6, 0xff1e3c, 0xffd23f, 0x29e6ff];
+    boards.forEach(([bx, by, bz, side], i) => {
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(rnd(5, 8), rnd(2.5, 4)),
+        new THREE.MeshBasicMaterial({ color: BOARD[i % BOARD.length], transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      pl.position.set(bx, by + 2.2, bz); pl.rotation.y = -side * Math.PI / 2;
+      cityGroup.add(pl);
+    });
+    blocks.count = k;
+    cityGroup.add(blocks);
+    // antennes fines + feu rouge clignotant au sommet
+    const antGeo = new THREE.BoxGeometry(.25, 5, .25); antGeo.translate(0, 2.5, 0);
+    const antMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1f });
+    const lightMat = new THREE.MeshBasicMaterial({ color: 0xff1e2e, transparent: true });
+    tips.forEach(([tx, ty, tz]) => {
+      const ant = new THREE.Mesh(antGeo, antMat); ant.position.set(tx, ty, tz); cityGroup.add(ant);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.35, 8, 6), lightMat); lamp.position.set(tx, ty + 5.1, tz); cityGroup.add(lamp);
+    });
+    cityGroup.userData.lightMat = lightMat;
+  }
+
+  // sol : bitume, marquages, passages piétons zébrés (texture dessinée)
+  {
+    const S = 2048, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), u = S / 200;                  // 200 m couverts, 1 m = u px ; centre = (0, -60)
+    const X = (x) => (x + 100) * u, Z = (z) => (z + 160) * u;
+    g.fillStyle = '#121014'; g.fillRect(0, 0, S, S);           // trottoirs / dalles
+    g.fillStyle = '#1b1b20';
+    g.fillRect(X(-ROAD_X), 0, ROAD_X * 2 * u, S);              // avenue
+    g.fillRect(0, Z(CROSS_Z0), S, (CROSS_Z1 - CROSS_Z0) * u);   // rue transversale
+    g.fillStyle = 'rgba(255,255,255,.55)';                     // lignes de voie
+    for (let z = -160; z < 40; z += 6) if (z < CROSS_Z0 - 8 || z > CROSS_Z1 + 8) g.fillRect(X(-.12), Z(z), .24 * u, 3 * u);
+    for (let x = -100; x < 100; x += 6) if (Math.abs(x) > ROAD_X + 8) g.fillRect(X(x), Z((CROSS_Z0 + CROSS_Z1) / 2 - .12), 3 * u, .24 * u);
+    g.fillStyle = 'rgba(245,245,245,.85)';                     // passages piétons zébrés
+    const zebraZ = (z0, z1) => { for (let x = -ROAD_X + .5; x < ROAD_X - .5; x += 1.4) g.fillRect(X(x), Z(z0), .8 * u, (z1 - z0) * u); };
+    const zebraX = (x0, x1) => { for (let z = CROSS_Z0 + .5; z < CROSS_Z1 - .5; z += 1.4) g.fillRect(X(x0), Z(z), (x1 - x0) * u, .8 * u); };
+    zebraZ(CROSS_Z1 + 1, CROSS_Z1 + 5); zebraZ(CROSS_Z0 - 5, CROSS_Z0 - 1);
+    zebraX(ROAD_X + 1, ROAD_X + 5); zebraX(-ROAD_X - 5, -ROAD_X - 1);
+    // diagonales du carrefour
+    g.save(); g.translate(X(0), Z((CROSS_Z0 + CROSS_Z1) / 2)); g.rotate(Math.PI / 4);
+    for (let t = -12; t < 12; t += 1.4) { g.fillRect(t * u, -1.8 * u, .8 * u, 3.6 * u); }
+    g.rotate(Math.PI / 2); for (let t = -12; t < 12; t += 1.4) { g.fillRect(t * u, -1.8 * u, .8 * u, 3.6 * u); }
+    g.restore();
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ map: tex }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(0, -1.49, -60);
+    cityGroup.add(ground);
+    const outer = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ color: 0x0b0a0d }));
+    outer.rotation.x = -Math.PI / 2; outer.position.set(0, -1.52, -60);
+    cityGroup.add(outer);
+  }
+
+  // enseignes néon (formes lumineuses abstraites, sans texte) sur les façades qui bordent les rues
+  {
+    const NEON = [0xff2bd6, 0xff1e3c, 0xffd23f, 0x29e6ff, 0xffffff, 0xff7a1a];
+    const signTex = (() => {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 0, 64, 256);
+      g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(5, 5, 54, 246);
+      g.fillStyle = '#fff'; for (let y = 24; y < 236; y += 34) g.fillRect(16, y, 32, 18);   // blocs lumineux (pas de lettres)
+      return new THREE.CanvasTexture(c);
+    })();
+    for (let k = 0; k < 70; k++) {
+      const side = Math.random() < .5 ? -1 : 1;
+      const z = rnd(-160, -10);
+      if (z > CROSS_Z0 - 2 && z < CROSS_Z1 + 2) continue;
+      const vertical = Math.random() < .7;
+      const w = vertical ? rnd(1.2, 2.4) : rnd(4, 9), h = vertical ? rnd(5, 12) : rnd(1.6, 3.4);
+      const mat = new THREE.MeshBasicMaterial({ map: signTex, color: NEON[k % NEON.length], transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      sign.position.set(side * (ROAD_X + 1.3), rnd(4, 16), z);
+      sign.rotation.y = side * Math.PI / 2;
+      sign.userData.flicker = Math.random() < .2 ? rnd(4, 9) : 0;
+      cityGroup.add(sign);
+    }
+    // grands écrans lumineux au fond de l'avenue (à gauche, loin de la lune)
+    for (let k = 0; k < 4; k++) {
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(rnd(8, 14), rnd(5, 8)),
+        new THREE.MeshBasicMaterial({ color: NEON[(k * 2) % NEON.length], transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }));
+      scr.position.set(-rnd(14, 34), rnd(10, 18), -rnd(50, 90));
+      cityGroup.add(scr);
+    }
+  }
+
+  function animateCity(dt, tt) {
+    if (cityGroup.userData.lightMat) cityGroup.userData.lightMat.opacity = Math.sin(tt * 2.2) > .2 ? 1 : .15;
+    cityGroup.children.forEach((o) => { if (o.userData?.flicker) o.material.opacity = Math.sin(tt * o.userData.flicker) > -.2 ? .9 : .25; });
+  }
+
+  // plans de caméra des pages en mode ville (au-dessus des rues, plus de plongée)
+  const CITY = [
+    { pos: [0, 4, 10],    look: [0, 10, -40] },
+    { pos: [-12, 18, 8],  look: [10, 6, -40] },
+    { pos: [10, 1.5, 6],  look: [-6, 22, -30] },
+    { pos: [0, 40, 20],   look: [0, -4, -40] },
+    { pos: [16, 9, 16],   look: [-8, 8, -30] },
+    { pos: [-6, 3, 4],    look: [8, 16, -24] },
+  ].map((v) => ({ pos: new THREE.Vector3(...v.pos), look: new THREE.Vector3(...v.look) }));
+  let theme = 'ocean';
+
   const SHOTS = {
     above: { pos: new THREE.Vector3(0, 2.2, 14), look: new THREE.Vector3(0, 3, -40) },
   };
@@ -1147,6 +1664,7 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   ].map((v) => ({ pos: new THREE.Vector3(...v.pos), look: new THREE.Vector3(...v.look) }));
   let shot = SHOTS.above, speed = .035, lookSpeed = .08;
   const base = shot.pos.clone(), look = shot.look.clone(), lookGoal = shot.look.clone(), want = new THREE.Vector3();
+  const fogOcean = new THREE.Color(0x07142b), fogCity = new THREE.Color(0x070102);
   const fogAbove = new THREE.Color(0x07142b), fogUnder = new THREE.Color(0x00315c), tmpC = new THREE.Color();
   // Redimensionnement : seulement si la taille change vraiment (la barre d'adresse mobile
   // déclenche des « resize » en rafale ; chaque setSize vide le tampon → image noire),
@@ -1166,6 +1684,38 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   // Compile tous les shaders dès le chargement (pendant l'intro) : sinon le fond marin,
   // vu seulement depuis certains angles (Parcours), était compilé en pleine transition
   // → une image figée d'environ 300 ms.
+  // compile aussi le décor ville (invisible au départ) pour éviter un gel à la 1re bascule
+  cityGroup.visible = true; renderer.compile(scene, camera); cityGroup.visible = false;
+
+  // bascule de décor : océan ⇄ ville (la lune ne bouge pas)
+  world.setTheme = (t) => {
+    theme = t === 'city' ? 'city' : 'ocean';
+    const c = theme === 'city';
+    skyMat.uniforms.uCity.value = c ? 1 : 0;
+    cloudMat.uniforms.uCity.value = c ? 1 : 0;
+    cityGroup.visible = c;
+    cloudLayer.visible = !c;                                          // pas de nuages en ville
+    ocean.visible = !c; seabed.visible = !c;
+    rays.forEach((r) => { r.visible = !c; });
+    bubbleMat.visible = !c;
+    flyMat.color.set(c ? 0xff3344 : 0x29e6ff);
+    fogAbove.copy(c ? fogCity : fogOcean);
+    moon.material.color.set(c ? 0xffe6e6 : 0xffffff);
+    if (state.view === 'page') world.setMode('under', state.page);    // recadre la page sur le nouveau décor
+  };
+  // la lune en coordonnées écran (pour le clic et l'iris)
+  const mv = new THREE.Vector3();
+  world.moonHit = (cx, cy) => {
+    mv.copy(moon.position).project(camera);
+    if (mv.z > 1) return null;
+    const x = (mv.x * .5 + .5) * innerWidth, y = (-mv.y * .5 + .5) * innerHeight;
+    // rayon apparent du disque (≈ 18 % de la taille du sprite)
+    const r = (moon.scale.y * .18) / (moon.position.distanceTo(camera.position) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * innerHeight / 2;
+    const hit = Math.hypot(cx - x, cy - y) <= Math.max(26, r * 1.15);
+    return { hit, x: x / innerWidth * 100, y: y / innerHeight * 100, r };
+  };
+  try { if (localStorage.getItem('cv-theme') === 'city') world.setTheme('city'); } catch {}
+
   renderer.compile(scene, camera);
 
   const clock = new THREE.Clock();
@@ -1188,6 +1738,9 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
     scene.fog.color.copy(tmpC); renderer.setClearColor(tmpC);
     scene.fog.near = 30 - 28 * uw; scene.fog.far = 120 - 70 * uw;
     floorMat.uniforms.uTime.value = tt;
+    cityMat.uniforms.uTime.value = tt;
+    cityMats.forEach((cm) => { cm.uniforms.uTime.value = tt; });
+    if (cityGroup.visible) animateCity(dt, tt);
     rays.forEach((r) => {
       r.material.opacity = uw * (r.userData.base + Math.sin(tt * .8 + r.userData.k) * .06);
       r.rotation.z = -.2 + Math.sin(tt * .3 + r.userData.k) * .05;
@@ -1207,7 +1760,7 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
     for (let i = 0; i < FN; i++) { let y = a.getY(i) + .012; if (y > 20) y = -1; a.setY(i, y); }
     a.needsUpdate = true;
     stars.rotation.y = tt * .004;
-    renderer.render(scene, camera);
+    if (!world.paused) renderer.render(scene, camera);   // fond 2D de la ville actif : la 3D ne dessine plus
     resolveWorld();                                     // 1re image prête
   };
   const apply = () => renderer.setAnimationLoop(document.hidden ? null : loop);
@@ -1217,7 +1770,7 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   //  l'objectif en boucle et l'écran clignotait entre ciel sombre et surface claire.)
   // Un léger recul + décalage garde un petit mouvement d'arrivée, loin de la surface.
   world.setMode = (m, i = 0) => {
-    const next = m === 'under' ? UNDER[i % UNDER.length] : SHOTS.above;
+    const next = m === 'under' ? (theme === 'city' ? CITY : UNDER)[i % 6] : SHOTS.above;
     // fin naturelle de l'intro : la caméra est déjà presque arrivée → on continue sans coupe
     if (next === shot) { speed = .06; lookSpeed = .08; lookGoal.copy(shot.look); return; }   // même cadrage : on accélère, jamais de coupe
     shot = next; lookSpeed = .08;
@@ -1252,10 +1805,11 @@ tickHud(); setInterval(tickHud, 10_000);
    et que la 3D se compilait → textes qui sautent, images figées, transitions saccadées.
    Garde-fou : on démarre quand même au bout de 6 s (connexion très lente). */
 Promise.race([
-  Promise.all([fontsReady, document.fonts.ready, worldReady]),
+  Promise.all([fontsReady, document.fonts.ready, worldReady, theme === 'city' ? cityBgReady : null]),
   new Promise((r) => setTimeout(r, 6000)),
 ]).then(() => requestAnimationFrame(() => {
   world.playIntro();
+  if (theme === 'city' && cityBg) cityIntro();
   document.body.classList.remove('is-loading');
   introTimer = setTimeout(endIntro, INTRO_MS);
 }));

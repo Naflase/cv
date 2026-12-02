@@ -21,8 +21,9 @@
   <link rel="preload" href="fonts/Inter-normal-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="modulepreload" href="vendor/three.module.js" />
   <link rel="modulepreload" href="puddle.js" />
+  <link rel="modulepreload" href="city-bg.js?v=20261203002516" />
   <link rel="stylesheet" href="fonts/fonts.css?v=20261202212636" />
-  <link rel="stylesheet" href="style.css?v=20261202230934" />
+  <link rel="stylesheet" href="style.css?v=20261203002516" />
 </head>
 <!-- data-view : "intro" → "menu" ⇄ "page" -->
 <body data-view="intro" class="is-loading">
@@ -72,6 +73,11 @@
   <!-- ===== Transition : lames diagonales ===== -->
   <div class="blades" id="blades" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="iris" id="iris" aria-hidden="true"><svg class="iris__svg"><circle class="iris__ring" /></svg></div>
+  <!-- Transitions du mode ville (originales : éclats, collage déchiré, rayons, déchirure) — tout en transform -->
+  <div class="p5x p5-shards" id="p5Shards" aria-hidden="true"><b></b></div>
+  <div class="p5x p5-collage" id="p5Collage" aria-hidden="true"><b></b></div>
+  <div class="p5x p5-rays" id="p5Rays" aria-hidden="true"><i></i><b></b></div>
+  <div class="p5x p5-rip" id="p5Rip" aria-hidden="true"><b></b><i class="bg-r"></i><i class="bg-k"></i><u></u></div>
 
   <!-- ===== Lecteur de musique : fixe, haut centre, sur tous les écrans ===== -->
   <div class="player is-empty" id="player" role="region" aria-label="Lecteur de musique">
@@ -108,6 +114,6 @@
   <footer class="prompt" id="prompt"></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="script.js?v=20261202232757"></script>
+  <script type="module" src="script.js?v=20261203002516"></script>
 </body>
 </html>
