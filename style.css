@@ -442,7 +442,7 @@ body[data-view="page"] .page__back  { --d: 220ms; }
 .blades.is-out i { animation: bladeOut .62s both; animation-delay: calc(var(--n) * 25ms); }
 /* phase 1 : jaillit (Expo Out) · tient · phase 2 : repart en accélérant */
 @keyframes bladeIn {
-  0%   { transform: translateX(-160vw) skewX(-18deg); animation-timing-function: cubic-bezier(.16,1,.3,1); }
+  0%   { transform: translateX(var(--from, -160vw)) skewX(-18deg); animation-timing-function: cubic-bezier(.16,1,.3,1); }
   30%  { transform: translateX(var(--mid)) skewX(-18deg); animation-timing-function: cubic-bezier(.35,.15,.65,.6); }
   100% { transform: translateX(170vw) skewX(-18deg); }
 }
@@ -450,7 +450,7 @@ body[data-view="page"] .page__back  { --d: 220ms; }
 @keyframes bladeOut {
   0%   { transform: translateX(170vw) skewX(-18deg); animation-timing-function: cubic-bezier(.16,1,.3,1); }
   30%  { transform: translateX(var(--midOut)) skewX(-18deg); animation-timing-function: cubic-bezier(.35,.15,.65,.6); }
-  100% { transform: translateX(-160vw) skewX(-18deg); }
+  100% { transform: translateX(var(--from, -160vw)) skewX(-18deg); }
 }
 
 
@@ -564,6 +564,10 @@ body[data-view="intro"] .hud, body[data-view="intro"] .prompt { opacity: 0; }
 /* =========================================================
    Responsive & accessibilité
    ========================================================= */
+/* [NEUTRALISÉ — remplacé par le bloc « RESPONSIVE — tous appareils » en fin de fichier]
+   Ce bloc masquait HUD + statut et cachait des colonnes (Structure, Type, Ville…) sur
+   toutes les tablettes 701–900 px, et collait un lecteur à 94vw. Les tablettes ont
+   désormais leur propre plage (701–1024) ; ≤ 700 px reste géré par le bloc « Téléphones ».
 @media (max-width: 900px) {
   .player { width: 94vw; }
   .hud, .menu__status { display: none; }
@@ -575,6 +579,7 @@ body[data-view="intro"] .hud, body[data-view="intro"] .prompt { opacity: 0; }
   .tbl .hide-sm { display: none; }
   .prompt { left: 5vw; right: auto; bottom: 56px; font-size: 12px; }
 }
+*/
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
   .blades { display: none; }
@@ -772,7 +777,10 @@ button, a, .mitem, .opt { touch-action: manipulation; -webkit-tap-highlight-colo
   .intro__name { font-size: clamp(54px, 17vw, 96px); }
 }
 
-/* ---- Téléphones en paysage (peu de hauteur) ---- */
+/* ---- Téléphones en paysage (peu de hauteur) ----
+   [NEUTRALISÉ — remplacé par les règles « faible hauteur » (≤ 560 / ≤ 420 px) du bloc
+   « RESPONSIVE — tous appareils » : ce bloc ne gérait pas les encoches, laissait le
+   nom chevaucher le lecteur (667×375, 844×390) et ne couvrait pas 501–560 px.]
 @media (max-height: 500px) and (orientation: landscape) {
   .player { top: 6px; width: min(520px, 60vw); padding: 4px 10px; }
   .player__eq { display: none; }
@@ -791,6 +799,7 @@ button, a, .mitem, .opt { touch-action: manipulation; -webkit-tap-highlight-colo
   .page__back { bottom: 10px; }
   .page__more { bottom: 10px; }
 }
+fin du bloc neutralisé */
 
 /* ---- Téléphones : chaque ligne de tableau devient une fiche empilée ---- */
 @media (max-width: 700px) {
@@ -879,3 +888,400 @@ body[data-view="menu"] .fx-halftone, body[data-view="intro"] .fx-halftone { disp
   background: linear-gradient(var(--cyan), var(--cyan));
   -webkit-background-clip: text; background-clip: text;
 }
+
+/* le bouton « Télécharger le CV » est un vrai lien */
+a.opt { text-decoration: none; color: inherit; }
+
+/* =========================================================================
+   RESPONSIVE — tous appareils
+   -------------------------------------------------------------------------
+   Bloc unique et autoritaire (dernier du fichier : il l'emporte sur les règles
+   précédentes à spécificité égale). Les anciens blocs « max-width: 900px » et
+   « max-height: 500px landscape » sont neutralisés plus haut ; les blocs
+   « Téléphones ≤ 700 px » (base téléphone + fiches de tableau) restent actifs.
+   Échelle :
+     A. base (toutes tailles) : encoches, dvh/svh, anti-débordement
+     B. ≤ 1419 px  : le nom du menu passe sous le lecteur (chevauchement du rôle)
+     C. ≥ 1600 px  : grands écrans — contenu plafonné, mise à l'échelle (--u)
+     D. 701–1024   : tablettes
+     E. 701–820    : tableaux en fiches empilées
+     F. ≤ 700 px   : téléphones (compléments au bloc existant)
+     G. ≤ 480 px   · H. ≤ 360 px : petits téléphones
+     I. hauteur ≤ 560 px · J. hauteur ≤ 420 px (quelle que soit la largeur)
+     K. écrans tactiles (pointer: coarse) : cibles ≥ 44 px
+   La DA (couleurs, typos, inclinaisons, ombres, animations) n'est pas modifiée.
+   ========================================================================= */
+
+/* ---------- A. Base : variables, encoches, hauteurs dynamiques ---------- */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --pl-top: 18px;              /* position haute du lecteur */
+  --pl-h: 58px;                /* hauteur rendue du lecteur (sert à placer le nom et la page) */
+  --idw: 160px;                /* largeur réservée au nom en faible hauteur */
+}
+/* iOS : pas de grossissement automatique du texte en paysage */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* hauteurs : inset:0 reste le repli ; 100dvh suit la barre d'adresse mobile */
+@supports (height: 100dvh) {
+  .intro, .menu, .page { bottom: auto; height: 100dvh; }
+}
+/* aucun débordement horizontal : décor (titre géant nowrap, filigrane) rogné au bord de l'écran.
+   clip ne crée pas de conteneur de défilement (pas de défilement programmatique parasite). */
+.menu, .page { overflow: hidden; overflow: clip; }
+/* corps de page : défilement vertical seulement (le survol des lignes / l'inclinaison ne crée plus de barre horizontale) */
+.page__body { overflow-x: hidden; }
+
+/* unités « petite fenêtre » (svh) pour les décors en vh : stables quand la barre d'adresse bouge */
+.page::before { height: 26vh; height: 26svh; }
+.page__ghost { font-size: 46vh; font-size: 46svh; bottom: -6vh; bottom: -6svh; }
+.page__giant { font-size: 24vh; font-size: 24svh; }
+.intro::after { bottom: calc(12vh + var(--sab)); bottom: calc(12svh + var(--sab)); }
+
+/* lecteur : sous l'encoche ; libellé de piste sur une ligne */
+.player { top: calc(var(--pl-top) + var(--sat)); }
+.player__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* HUD, identité, menu, statut : marges latérales ≥ encoche */
+.hud { top: calc(16px + var(--sat)); right: max(4vw, calc(var(--sar) + 12px)); }
+.menu__id { top: calc(4vh + var(--sat)); top: calc(4svh + var(--sat)); left: max(4vw, calc(var(--sal) + 12px)); }
+.menu__list { left: max(6vw, calc(var(--sal) + 16px)); }
+.menu__status {
+  right: max(4vw, calc(var(--sar) + 12px));
+  bottom: calc(12vh + var(--sab)); bottom: calc(12svh + var(--sab));
+}
+
+/* page : haut = bas du lecteur + 16 px ; côtés et bas ≥ encoche / barre d'accueil */
+.page {
+  padding: calc(var(--sat) + var(--pl-top) + var(--pl-h) + 16px)
+           max(5vw, calc(var(--sar) + 16px))
+           calc(64px + var(--sab))
+           max(5vw, calc(var(--sal) + 16px));
+}
+.page__back { left: max(5vw, calc(var(--sal) + 16px)); bottom: calc(18px + var(--sab)); }
+.page__more { bottom: calc(20px + var(--sab)); }
+.prompt { right: max(4vw, calc(var(--sar) + 12px)); bottom: calc(18px + var(--sab)); }
+/* toast : jamais plus large que l'écran (les longs messages passent à la ligne) */
+.toast { bottom: calc(70px + var(--sab)); width: max-content; max-width: min(90vw, 720px); text-align: center; }
+
+/* ---------- B. ≤ 1419 px : le nom passe sous le lecteur ----------
+   Calcul (police réelle) : le rôle « ÉTUDIANT DÉVELOPPEUR · … » mesure ≈ 353 px ;
+   sous 1420 px de large il entre dans la zone du lecteur (centré, 560 px / 46vw)
+   et, sous ≈ 1440×900, se trouve aussi à sa hauteur → on le place sous le lecteur. */
+@media (max-width: 1419px) {
+  .menu__id { top: calc(var(--sat) + var(--pl-top) + var(--pl-h) + 14px); }
+}
+/* ordinateurs : rubriques plafonnées aussi par la hauteur (fenêtres basses, ex. 1280×600 utiles).
+   Sans effet à 1440×900 et 1920×1080 (le plafond 66 px reste atteint). */
+@media (min-width: 1025px) {
+  .mitem { font-size: clamp(34px, min(4.4vw, 7.6vh), 66px); }
+  .mitem--minor { font-size: clamp(24px, min(2.8vw, 4.8vh), 40px); }
+}
+/* 1025–1419 : le nom étant descendu, la liste est centrée dans l'espace libre sous lui.
+   Vérifié : 1280×600 → nom 90→149, haut de « PROFIL » ≈ 198 ; 1280×720 → liste ≈ 232→635 ;
+            1366×768 → ≈ 246→652 ; 1180×820 → ≈ 259→681 (statut à droite, x ≥ 873). */
+@media (min-width: 1025px) and (max-width: 1419px) {
+  .menu__list { top: calc(50% + 60px); transform: translateY(-50%) rotate(-8deg); }
+}
+
+/* ---------- C. Grands écrans ≥ 1600 px ----------
+   --u = 1 px jusqu'à 1920×1080 (rendu identique à l'existant), puis grandit avec
+   la plus petite des deux dimensions (2560×1440 et 3440×1440 → 1,333 px), plafonné à 1,5 px.
+   Le contenu de page est plafonné en largeur et reste aligné à gauche (l'océan reste visible à droite). */
+@media (min-width: 1600px) and (min-height: 561px) {
+  :root {
+    --u: clamp(1px, min(100vw / 1920, 100vh / 1080), 1.5px);
+    --pl-h: calc(58 * var(--u));
+  }
+  .player {
+    width: min(calc(560 * var(--u)), 46vw); gap: calc(6 * var(--u));
+    padding: calc(8 * var(--u)) calc(18 * var(--u)) calc(8 * var(--u)) calc(12 * var(--u));
+  }
+  .player__btn { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
+  .player__btn--main { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
+  .player__btn svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+  .player__btn--vol svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+  .player__label { font-size: calc(11 * var(--u)); }
+  .player__title { font-size: calc(18 * var(--u)); }
+  .player.is-empty .player__title { font-size: calc(14 * var(--u)); }
+  .player__eq { height: calc(18 * var(--u)); }
+  .player__eq i { width: calc(3 * var(--u)); }
+  .player__range { width: calc(80 * var(--u)); }
+
+  .hud__date { font-size: calc(15 * var(--u)); }
+  .hud__time { font-size: calc(44 * var(--u)); }
+
+  .menu__name { font-size: clamp(26px, 2.6vw, calc(40 * var(--u))); }
+  .menu__role { font-size: calc(13 * var(--u)); }
+  .menu__list { gap: calc(14 * var(--u)); }
+  .menu__list li { margin-left: calc(var(--i) * 20 * var(--u)); }
+  /* plafonné aussi par la hauteur (ultra-larges) */
+  .mitem { font-size: clamp(34px, min(4.4vw, 7.6vh), calc(66 * var(--u))); }
+  .mitem--minor { font-size: clamp(24px, min(2.8vw, 4.8vh), calc(40 * var(--u))); }
+  .menu__status { min-width: calc(260 * var(--u)); gap: calc(8 * var(--u)); }
+  .status__row { padding: calc(6 * var(--u)) calc(14 * var(--u)); }
+  .status__row span { font-size: calc(13 * var(--u)); }
+  .status__row b { font-size: calc(20 * var(--u)); }
+
+  .page__head { margin-bottom: calc(26 * var(--u)); }
+  .page__num { font-size: calc(110 * var(--u)); }
+  .page__title { font-size: clamp(54px, 6vw, calc(92 * var(--u))); }
+  .page__sub { font-size: calc(15 * var(--u)); }
+  .page__body { width: 100%; max-width: calc(1440 * var(--u)); }
+  .page__back { font-size: calc(15 * var(--u)); padding: calc(6 * var(--u)) calc(18 * var(--u)); }
+  /* « Suite » centré sous le contenu (et non plus sous l'écran) */
+  .page__more { font-size: calc(13 * var(--u)); left: calc(5vw + min(90%, calc(1440 * var(--u))) / 2); }
+
+  .lead { font-size: calc(18 * var(--u)); }
+  .h { font-size: calc(20 * var(--u)); }
+  .tbl { font-size: calc(15 * var(--u)); }
+  .tbl th { font-size: calc(13 * var(--u)); }
+  .tbl tr td:first-child { font-size: calc(18 * var(--u)); width: calc(56 * var(--u)); }
+  .tbl td b { font-size: calc(19 * var(--u)); }
+  .tbl td small { font-size: calc(13.5 * var(--u)); }
+  .tbl a { font-size: calc(14 * var(--u)); }
+  .tbl .latin { font-size: calc(13 * var(--u)); }
+  .kv th { width: calc(170 * var(--u)); }
+  .badge { font-size: calc(13 * var(--u)); }
+  .chips li { font-size: calc(15 * var(--u)); }
+  .chips--sm li { font-size: calc(13 * var(--u)); }
+  .edu__skills-label { font-size: calc(11 * var(--u)); }
+  .skills { grid-template-columns: repeat(auto-fill, minmax(calc(320 * var(--u)), 1fr)); }
+  .feature h3 { font-size: calc(34 * var(--u)); }
+  .feature p { font-size: calc(16 * var(--u)); }
+  .links { max-width: calc(900 * var(--u)); }
+  .links a { font-size: clamp(26px, 3vw, calc(40 * var(--u))); }
+  .links a small { font-size: calc(15 * var(--u)); }
+  .opts { max-width: calc(760 * var(--u)); }
+  .opt__label { font-size: clamp(24px, 2.6vw, calc(36 * var(--u))); }
+  .opt__val { font-size: calc(16 * var(--u)); }
+  .note { font-size: calc(14 * var(--u)); }
+  .prompt { font-size: calc(14 * var(--u)); }
+  kbd { min-width: calc(22 * var(--u)); font-size: calc(12 * var(--u)); line-height: calc(20 * var(--u)); }
+  .toast { font-size: calc(16 * var(--u)); }
+}
+
+/* ---------- D. Tablettes 701–1024 px ----------
+   Vérifié : 768×1024 → rubriques 49 px, liste ≈ 363→761 px, statut 777→901 px (pas de recouvrement) ;
+            1024×768 → rubriques 46 px, liste ≈ 243→625 px, nom 94→150 px, statut à droite (x ≥ 723). */
+@media (min-width: 701px) and (max-width: 1024px) {
+  .menu__list { left: max(7vw, calc(var(--sal) + 16px)); top: calc(50% + 50px); transform: translateY(-50%) rotate(-8deg); }
+  .mitem { font-size: clamp(34px, min(6.4vw, 6vh), 60px); font-size: clamp(34px, min(6.4vw, 6svh), 60px); }
+  .mitem--minor { font-size: clamp(24px, min(4vw, 3.8vh), 38px); font-size: clamp(24px, min(4vw, 3.8svh), 38px); }
+  .page { padding-bottom: calc(70px + var(--sab)); }
+  .page__head { margin-bottom: 20px; }
+  .page__num { font-size: clamp(64px, 9vw, 96px); }
+  .skills { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px 4vw; }
+  /* tableaux (821–1024 : toutes les colonnes affichées, cellules plus serrées) */
+  .tbl th { padding: 4px 10px; }
+  .tbl td { padding: 10px 10px; }
+}
+/* 701–900 : lecteur large ; l'horloge passe sous le lecteur, à droite (le nom est à gauche) */
+@media (min-width: 701px) and (max-width: 900px) {
+  .player { width: min(560px, calc(100vw - 32px - var(--sal) - var(--sar))); }
+  .hud { top: calc(var(--sat) + var(--pl-top) + var(--pl-h) + 10px); }
+  .grid2 { grid-template-columns: 1fr; }
+}
+/* 901–1024 : horloge à côté du lecteur → lecteur limité pour laisser ≥ 20 px à l'horloge (≈ 105 px) */
+@media (min-width: 901px) and (max-width: 1024px) {
+  .player { width: min(560px, calc(92vw - 270px)); }
+}
+/* trop étroit pour le statut à côté de la liste */
+@media (min-width: 701px) and (max-width: 759px) {
+  .menu__status { display: none; }
+}
+
+/* ---------- E. 701–820 px : tableaux en fiches (comme ≤ 700, en un peu plus aéré) ----------
+   Les colonnes « hide-sm » (Technologies, Structure, Type, Ville) réapparaissent dans la fiche. */
+@media (min-width: 701px) and (max-width: 820px) {
+  .tbl:not(.kv) { border-spacing: 0; }
+  .tbl:not(.kv) thead { display: none; }
+  .tbl:not(.kv), .tbl:not(.kv) tbody { display: block; }
+  .tbl:not(.kv) tbody tr {
+    display: grid; grid-template-columns: 44px 1fr; margin-bottom: 10px;
+    background: rgba(7,20,43,.78); border-left: 4px solid var(--blue);
+  }
+  .tbl:not(.kv) td { display: block; background: none !important; padding: 3px 16px 3px 8px; }
+  .tbl:not(.kv) tr td:first-child { grid-row: span 6; width: auto; border-left: 0; padding: 12px 0 0 10px; }
+  .tbl:not(.kv) td:not(:first-child) { grid-column: 2; }
+  .tbl:not(.kv) td:nth-child(2) { padding-top: 12px; }
+  .tbl:not(.kv) td:last-child { padding-bottom: 12px; }
+  .tbl:not(.kv) .hide-sm { display: block; color: var(--muted); font-size: 13.5px; }
+  .tbl:not(.kv) tbody tr:hover { transform: none; }
+}
+
+/* ---------- F. Téléphones ≤ 700 px (compléments au bloc existant) ---------- */
+@media (max-width: 700px) {
+  :root { --pl-top: 8px; --pl-h: 50px; }
+  .player { width: calc(100vw - 16px - var(--sal) - var(--sar)); }
+  .menu__id { left: max(6vw, calc(var(--sal) + 12px)); }
+  .menu__list { left: max(7vw, calc(var(--sal) + 14px)); }
+  .page {
+    padding: calc(var(--sat) + var(--pl-top) + var(--pl-h) + 12px)
+             max(4vw, calc(var(--sar) + 12px))
+             calc(70px + var(--sab))
+             max(4vw, calc(var(--sal) + 12px));
+  }
+  /* un peu plus de marge à droite : ombres dures + inclinaison des liens/options non rognées */
+  .page__body { padding: 4px 12px 40px 8px; }
+  .page__back { left: max(4vw, calc(var(--sal) + 12px)); bottom: calc(14px + var(--sab)); }
+  .page__more { right: max(4vw, calc(var(--sar) + 12px)); bottom: calc(14px + var(--sab)); }
+  .page__ghost { font-size: 26vh; font-size: 26svh; }
+  .page__giant { font-size: 13vh; font-size: 13svh; }
+}
+
+/* ---------- G. ≤ 480 px ---------- */
+@media (max-width: 480px) {
+  .menu__role { font-size: 10.5px; letter-spacing: .12em; }
+  .feature h3 { font-size: 22px; }
+  .links a { font-size: 22px; }
+  .opt__label { font-size: 20px; }
+  .kv th { width: 96px; }
+}
+
+/* ---------- H. ≤ 360 px (320×568, 360×640) ----------
+   Lecteur : 4 boutons gardés (préc./lecture/suiv./son), le libellé « Piste 01/12 » est masqué,
+   le titre défilant garde ≈ 105 px à 320 px. Rubriques : « COMPÉTENCES » ≈ 260 px max à 320 px. */
+@media (max-width: 360px) {
+  .player { padding: 6px 8px 6px 6px; gap: 0; }
+  .player__label { display: none; }
+  .player__info { margin-left: 4px; }
+  .player__title { font-size: 14px; }
+  .player__vol { margin-left: 2px; }
+  .menu__name { font-size: 22px; }
+  .menu__role { font-size: 10px; letter-spacing: .1em; padding: 2px 8px; }
+  .menu__list li { margin-left: calc(var(--i) * 8px); }
+  .mitem { font-size: clamp(28px, 9.6vw, 34px); padding-right: 18px; gap: 8px; }
+  .mitem--minor { font-size: clamp(20px, 6.6vw, 24px); }
+  .page__num { font-size: 44px; }
+  .page__title { font-size: clamp(30px, 10.4vw, 38px); }
+  .page__sub { font-size: 10px; letter-spacing: .16em; }
+  .h { font-size: 15px; }
+  .kv th { width: 88px; }
+  .links a { font-size: 20px; padding: 12px 14px; }
+  .opt { padding: 12px 14px; gap: 12px; }
+  .opt__label { font-size: 19px; }
+  .page__back { font-size: 12px; padding: 6px 14px; letter-spacing: .14em; }
+  .page__more { font-size: 12px; padding: 3px 10px; letter-spacing: .18em; }
+}
+
+/* ---------- I. Faible hauteur ≤ 560 px (paysage téléphone, petites fenêtres) ----------
+   Le nom reste en haut à gauche, À CÔTÉ du lecteur : la largeur du lecteur est calculée
+   pour laisser --idw au nom de chaque côté (symétrique, lecteur centré).
+   Vérifié : 932×430 → lecteur 470 px, liste ≈ 72→386 px (bas utile 409) ;
+            844×390 → lecteur ≈ 430 px, liste ≈ 60→358 px (bas utile 369 avec la barre d'accueil). */
+@media (max-height: 560px) {
+  :root { --pl-top: 6px; --pl-h: 50px; }
+  .player {
+    width: min(560px, max(240px, calc(100vw - 2 * (max(4vw, calc(var(--sal) + 12px)) + var(--idw)))));
+    padding: 4px 12px 4px 8px; gap: 4px;
+  }
+  .player__eq { display: none; }
+  .hud { top: calc(var(--sat) + 10px); }
+  .hud__date { font-size: 12px; }
+  .hud__time { font-size: 32px; }
+
+  .menu__id { top: calc(var(--sat) + 8px); left: max(4vw, calc(var(--sal) + 12px)); }
+  .menu__name { font-size: 22px; }
+  .menu__role { display: none; }
+  .menu__list {
+    left: max(6vw, calc(var(--sal) + 16px)); top: calc(50% + 14px); gap: 4px;
+    transform: translateY(-50%) rotate(-6deg);
+  }
+  .menu__list li { margin-left: calc(var(--i) * 12px); }
+  .mitem { font-size: clamp(22px, 8vh, 44px); font-size: clamp(22px, 8svh, 44px); padding: 0 26px 0 12px; gap: 10px; }
+  .mitem--minor { font-size: clamp(18px, 5.6vh, 30px); font-size: clamp(18px, 5.6svh, 30px); }
+
+  /* page : Retour / Suite flottent sur la zone fondue du bas (le corps garde 64 px de marge
+     pour que la dernière ligne puisse remonter au-dessus d'eux) → ≈ 50 px de lecture gagnés */
+  .page {
+    padding: calc(var(--sat) + var(--pl-top) + var(--pl-h) + 8px)
+             max(4vw, calc(var(--sar) + 12px))
+             calc(var(--sab) + 6px)
+             max(4vw, calc(var(--sal) + 12px));
+  }
+  .page__body { padding-bottom: 64px; }
+  .page__head { margin-bottom: 12px; column-gap: 14px; }
+  .page__num { font-size: 48px; }
+  .page__title { font-size: clamp(30px, 9vh, 48px); font-size: clamp(30px, 9svh, 48px); }
+  .page__sub { font-size: 12px; margin-top: 6px; }
+  .page__giant, .page__ghost { display: none; }
+  .page__back { left: max(4vw, calc(var(--sal) + 12px)); bottom: max(8px, var(--sab)); }
+  .page__more { bottom: max(8px, var(--sab)); }
+}
+/* horloge compacte seulement s'il y a la place à droite du lecteur */
+@media (max-height: 560px) and (min-width: 640px) { .hud { display: block; } }
+@media (max-height: 560px) and (max-width: 639px) { .hud { display: none; } }
+/* statut : seulement sur les écrans larges (sinon il recouvrirait la liste) */
+@media (max-height: 560px) and (max-width: 1024px) { .menu__status { display: none; } }
+
+/* ---------- J. Très faible hauteur ≤ 420 px (667×375, 844×390, 640×360) ---------- */
+@media (max-height: 420px) {
+  :root { --idw: 148px; }
+  .player { gap: 2px; }
+  .hud__date { font-size: 11px; }
+  .hud__time { font-size: 28px; }
+  .menu__name { font-size: 20px; }
+  .menu__list { gap: 2px; }
+  .mitem { font-size: clamp(20px, 7.4vh, 34px); font-size: clamp(20px, 7.4svh, 34px); }
+  .mitem--minor { font-size: clamp(16px, 5.4vh, 24px); font-size: clamp(16px, 5.4svh, 24px); }
+  .page__head { margin-bottom: 8px; }
+  .page__num { font-size: 36px; }
+  .page__title { font-size: clamp(26px, 8.4vh, 34px); font-size: clamp(26px, 8.4svh, 34px); }
+  .page__sub { font-size: 10px; letter-spacing: .2em; margin-top: 4px; }
+}
+/* paysage très petit (ex. 568×320) : lecteur réduit à ses boutons */
+@media (max-height: 420px) and (max-width: 639px) {
+  .menu__name { font-size: 18px; }
+  .player { width: auto; }
+  .player__info { display: none; }
+}
+
+/* ---------- K. Écrans tactiles : cibles ≥ 44 px ---------- */
+@media (pointer: coarse) {
+  :root { --pl-h: 62px; }       /* 8 + 44 + 8 + bordure */
+  .player__btn, .player__btn--main { width: 44px; height: 44px; }
+  .player__range { height: 44px; }
+  /* barre de progression : zone de toucher élargie (invisible), même calcul de position */
+  .player__bar { position: relative; }
+  .player__bar::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+  /* rubriques : hauteur portée à 44 px par un rembourrage vertical ; le ruban garde sa hauteur */
+  .mitem {
+    padding-top: max(0px, calc((44px - 1.02em) / 2));
+    padding-bottom: max(0px, calc((44px - 1.02em) / 2));
+  }
+  .mitem::before, .mitem::after {
+    top: calc(4% + max(0px, calc((44px - 1.02em) / 2)));
+    bottom: calc(4% + max(0px, calc((44px - 1.02em) / 2)));
+  }
+  .opt, .links a, .page__back, .page__more { min-height: 44px; }
+}
+/* tablettes et téléphones tactiles : le curseur de volume est inutile (iOS l'ignore) → place au titre */
+@media (pointer: coarse) and (max-width: 1100px) { .player__range { display: none; } }
+/* bouton Retour de 44 px : marge basse suffisante sur ordinateurs tactiles */
+@media (pointer: coarse) and (min-width: 1025px) and (min-height: 561px) {
+  .page { padding-bottom: calc(74px + var(--sab)); }
+}
+@media (pointer: coarse) and (max-width: 700px) {
+  :root { --pl-h: 58px; }       /* 6 + 44 + 6 + bordure */
+  .menu__list { gap: 4px; }     /* l'espacement vient du rembourrage des rubriques */
+}
+@media (pointer: coarse) and (max-height: 560px) {
+  :root { --pl-h: 54px; }       /* 4 + 44 + 4 + bordure */
+}
+
+/* aide clavier : masquée quand la place manque (évite qu'elle recouvre le contenu / Retour / Suite) */
+@media (max-height: 560px) { .prompt { display: none; } }
+@media (max-width: 1024px) { body[data-view="page"] .prompt { display: none; } }
+
+/* lames en portrait : la grande lame est élargie pour couvrir TOUT l'écran pendant le changement
+   (sinon deux triangles laissaient voir la bascule ciel → sous l'eau) */
+@media (max-aspect-ratio: 5/4) {
+  .blades i:nth-child(4) { width: calc(140vw + 40vh); --mid: calc(-20vw - 20vh); --midOut: calc(-20vw - 20vh); --from: calc(-160vw - 60vh); }
+}
+/* repli sans @property : l'iris s'efface au lieu de disparaître d'un coup */
+.no-atprop .iris.is-open { -webkit-mask-image: none; mask-image: none; animation: irisFade .45s var(--expo) both; }
+@keyframes irisFade { to { opacity: 0; } }

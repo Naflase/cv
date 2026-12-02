@@ -24,6 +24,7 @@ function overlay() {
   if (ui) return ui;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('preserveAspectRatio', 'none');   // couvre toujours tout l'écran (mobile : viewport ≠ boîte fixe)
   Object.assign(svg.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', zIndex: '62', pointerEvents: 'none', display: 'none' });
   svg.innerHTML = `
     <defs>

@@ -2,11 +2,17 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Minh-Phuc Tran — CV</title>
   <!-- Sécurité : seules les sources nécessaires sont autorisées -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <!-- icône du site (monogramme « M » dans la DA) -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta name="theme-color" content="#07142b" />
   <meta name="description" content="CV de Minh-Phuc Tran — étudiant Epitech, développeur systèmes, IA et web." />
   <!-- préchargement : polices de l'intro et du menu + modules JS (évite les sauts au 1er chargement) -->
   <link rel="preload" href="fonts/BarlowCondensed-italic-900-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -16,7 +22,7 @@
   <link rel="modulepreload" href="vendor/three.module.js" />
   <link rel="modulepreload" href="puddle.js" />
   <link rel="stylesheet" href="fonts/fonts.css?v=20261202212636" />
-  <link rel="stylesheet" href="style.css?v=20261202222924" />
+  <link rel="stylesheet" href="style.css?v=20261202230934" />
 </head>
 <!-- data-view : "intro" → "menu" ⇄ "page" -->
 <body data-view="intro" class="is-loading">
@@ -102,6 +108,6 @@
   <footer class="prompt" id="prompt"></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="script.js?v=20261202222443"></script>
+  <script type="module" src="script.js?v=20261202231245"></script>
 </body>
 </html>

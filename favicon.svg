@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Icône du CV : monogramme « M » dans la DA du site
+       (bloc bleu nuit à coins coupés, ruban corail, lettre blanche inclinée, ombre dure cyan) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0e2a5c"/>
+      <stop offset="1" stop-color="#07142b"/>
+    </linearGradient>
+    <!-- lettre M droite, inclinée ensuite comme la typo du site -->
+    <polygon id="m" points="0,36 0,0 8,0 18,16 28,0 36,0 36,36 29,36 29,14 20,28 16,28 7,14 7,36"/>
+  </defs>
+  <!-- bloc à coins coupés -->
+  <polygon points="9,0 64,0 64,55 55,64 0,64 0,9" fill="url(#bg)"/>
+  <!-- liseré cyan sur la découpe -->
+  <polygon points="9,0 13,0 0,13 0,9" fill="#29e6ff"/>
+  <polygon points="64,51 64,55 55,64 51,64" fill="#29e6ff"/>
+  <!-- ruban corail incliné derrière la lettre -->
+  <polygon points="6,40 60,33 57,46 3,53" fill="#ff4d6d"/>
+  <!-- lettre : ombre dure cyan puis lettre blanche -->
+  <g transform="translate(16 13) skewX(-12)">
+    <use href="#m" fill="#29e6ff" transform="translate(3 3)"/>
+    <use href="#m" fill="#ffffff"/>
+  </g>
+</svg>

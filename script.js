@@ -14,7 +14,17 @@ const LINKS = {
   linkedin: 'https://www.linkedin.com/in/minh-phuc-tran-5ba4b7264/',
 };
 // le PDF du CV dans cv/ : plusieurs noms de fichier acceptés (le 1er trouvé est proposé)
-const CV_PDF = ['cv/CV-Minh-Phuc-Tran.pdf', 'cv/CV - Minh-Phuc Tran.pdf', 'cv/CV.pdf', 'cv/cv.pdf'];
+const CV_PDF = ['cv/CV.pdf', 'cv/CV-Minh-Phuc-Tran.pdf', 'cv/CV - Minh-Phuc Tran.pdf', 'cv/cv.pdf'];
+// On cherche le PDF UNE fois au chargement : le bouton devient ensuite un vrai lien de
+// téléchargement (aucune attente réseau au moment du clic → jamais bloqué, Safari/iOS compris).
+let pdfUrl = null;
+const pdfReady = (async () => {
+  for (const path of CV_PDF) {
+    const url = encodeURI(path);
+    try { const r = await fetch(url, { method: 'HEAD', cache: 'no-store' }); if (r.ok) { pdfUrl = url; break; } } catch {}
+  }
+  document.querySelectorAll('a.opt[data-act="pdf"]').forEach((a) => { if (pdfUrl) a.href = pdfUrl; });
+})();
 const INTRO_MS = 3600;                        // durée de l'intro (survol de l'océan) avant le menu
 
 /* ---------- 1. Textes d'interface (FR / EN) ---------- */
@@ -266,10 +276,10 @@ const SECTIONS = [
     id: 'autre', label: { fr: 'Autre', en: 'More' }, sub: 'Options', minor: true,
     html: () => `
       <div class="opts" id="opts">
-        <button class="opt" type="button" data-act="pdf">
+        <a class="opt" data-act="pdf" href="${pdfUrl || '#'}" download="CV-Minh-Phuc-Tran.pdf" target="_blank" rel="noopener">
           <span class="opt__label">${esc(t({ fr: 'Télécharger le CV', en: 'Download résumé' }))}</span>
           <span class="opt__val">PDF ↓</span>
-        </button>
+        </a>
         <button class="opt" type="button" data-act="lang">
           <span class="opt__label">${esc(t({ fr: 'Langue', en: 'Language' }))}</span>
           <span class="opt__val"><span class="${state.lang === 'fr' ? 'on' : ''}">FR</span> / <span class="${state.lang === 'en' ? 'on' : ''}">EN</span></span>
@@ -360,6 +370,8 @@ function setView(v) {
    dir = 'in' (menu → page) ou 'out' (page → menu)
    ========================================================= */
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// navigateurs sans @property : les variables animées (--hole…) ne s'interpolent pas → repli CSS
+if (!(window.CSS && CSS.registerProperty)) document.documentElement.classList.add('no-atprop');
 
 // quelle transition pour quelle catégorie (modifiable librement)
 const TRANSITION_OF = { profil: 'panel', projets: 'water', competences: 'blades', parcours: 'iris', contact: 'panel', autre: 'water' };
@@ -383,7 +395,7 @@ const FX = {
     run(dir) {
       $('veil').classList.add('is-on');                         // masque le décor 3D avant la coupe caméra
       if (dir === 'in') { document.body.classList.add('fx-exit-menu'); return 240; }
-      $('page').classList.add('fx-exit-page'); return 140;     // le menu revient pendant que la page s'en va
+      $('page').classList.add('fx-exit-page'); return 170;     // le menu revient pendant que la page s'en va
     },
     swap(dir) {
       requestAnimationFrame(() => requestAnimationFrame(() => $('veil').classList.remove('is-on')));   // levé après la coupe
@@ -507,19 +519,6 @@ function endIntro() {
 }
 
 /* Actions de la page « Autre » */
-async function downloadPdf() {
-  for (const path of CV_PDF) {
-    const url = encodeURI(path);                        // gère les espaces dans le nom du fichier
-    try {
-      const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
-      if (!r.ok) continue;
-      const a = Object.assign(document.createElement('a'), { href: url, download: 'CV-Minh-Phuc-Tran.pdf' });
-      document.body.append(a); a.click(); a.remove();
-      return toast(ui('pdfDl'));
-    } catch { /* essai suivant */ }
-  }
-  toast(ui('pdfMissing'));
-}
 function toggleLang() {
   state.lang = state.lang === 'fr' ? 'en' : 'fr';
   try { localStorage.setItem('cv-lang', state.lang); } catch {}
@@ -539,7 +538,9 @@ $('intro').addEventListener('click', endIntro);
 pageBody.addEventListener('click', (e) => {
   const o = e.target.closest('.opt');
   if (!o) return;
-  if (o.dataset.act === 'pdf') downloadPdf();
+  if (o.dataset.act === 'pdf') {                       // vrai lien : le navigateur télécharge lui-même
+    if (!pdfUrl) { e.preventDefault(); toast(ui('pdfMissing')); } else toast(ui('pdfDl'));
+  }
   if (o.dataset.act === 'lang') toggleLang();
 });
 
@@ -994,8 +995,20 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   let shot = SHOTS.above, speed = .035, lookSpeed = .08;
   const base = shot.pos.clone(), look = shot.look.clone(), lookGoal = shot.look.clone(), want = new THREE.Vector3();
   const fogAbove = new THREE.Color(0x07142b), fogUnder = new THREE.Color(0x00315c), tmpC = new THREE.Color();
-  function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
-  addEventListener('resize', resize); resize();
+  // Redimensionnement : seulement si la taille change vraiment (la barre d'adresse mobile
+  // déclenche des « resize » en rafale ; chaque setSize vide le tampon → image noire),
+  // regroupé sur une frame, puis rendu immédiat pour ne jamais afficher un tampon vide.
+  let rw = 0, rh = 0, rq = 0;
+  function resize() {
+    rq = 0;
+    const w = innerWidth, h = innerHeight;
+    if (w === rw && Math.abs(h - rh) < 2) return;
+    rw = w; rh = h;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  }
+  addEventListener('resize', () => { if (!rq) rq = requestAnimationFrame(resize); });
+  resize();
 
   // Compile tous les shaders dès le chargement (pendant l'intro) : sinon le fond marin,
   // vu seulement depuis certains angles (Parcours), était compilé en pleine transition
@@ -1053,7 +1066,7 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   world.setMode = (m, i = 0) => {
     const next = m === 'under' ? UNDER[i % UNDER.length] : SHOTS.above;
     // fin naturelle de l'intro : la caméra est déjà presque arrivée → on continue sans coupe
-    if (next === shot && camera.position.distanceTo(next.pos) < 8) { speed = .035; lookSpeed = .08; return; }
+    if (next === shot) { speed = .06; lookSpeed = .08; lookGoal.copy(shot.look); return; }   // même cadrage : on accélère, jamais de coupe
     shot = next; lookSpeed = .08;
     const settle = m === 'under' ? [0, -1.2, 2.5] : [0, .8, 2.5];
     base.copy(shot.pos).add(new THREE.Vector3(...settle));
