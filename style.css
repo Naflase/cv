@@ -868,3 +868,14 @@ body.is-loading .intro::after { opacity: 1; animation: loadbar 1s linear infinit
 
 /* intro sans texte : seul le trait cyan passe pendant le survol */
 .intro__slash { animation-delay: 1.1s; }
+
+/* ---- Menu principal sans effet de points ---- */
+body[data-view="menu"] .fx-halftone, body[data-view="intro"] .fx-halftone { display: none; }
+.menu .mitem__label, .menu__name, .hud__time {
+  background: linear-gradient(180deg, #fff 55%, var(--ice));
+  -webkit-background-clip: text; background-clip: text;
+}
+.menu .mitem:not(.is-active):hover .mitem__label {
+  background: linear-gradient(var(--cyan), var(--cyan));
+  -webkit-background-clip: text; background-clip: text;
+}

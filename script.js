@@ -13,7 +13,8 @@ const LINKS = {
   github: 'https://github.com/Naflase',
   linkedin: 'https://www.linkedin.com/in/minh-phuc-tran-5ba4b7264/',
 };
-const CV_PDF = 'cv/CV-Minh-Phuc-Tran.pdf';   // déposez le PDF ici
+// le PDF du CV dans cv/ : plusieurs noms de fichier acceptés (le 1er trouvé est proposé)
+const CV_PDF = ['cv/CV-Minh-Phuc-Tran.pdf', 'cv/CV - Minh-Phuc Tran.pdf', 'cv/CV.pdf', 'cv/cv.pdf'];
 const INTRO_MS = 3600;                        // durée de l'intro (survol de l'océan) avant le menu
 
 /* ---------- 1. Textes d'interface (FR / EN) ---------- */
@@ -507,13 +508,17 @@ function endIntro() {
 
 /* Actions de la page « Autre » */
 async function downloadPdf() {
-  try {
-    const r = await fetch(CV_PDF, { method: 'HEAD', cache: 'no-store' });
-    if (!r.ok) throw new Error();
-    const a = Object.assign(document.createElement('a'), { href: CV_PDF, download: 'CV-Minh-Phuc-Tran.pdf' });
-    document.body.append(a); a.click(); a.remove();
-    toast(ui('pdfDl'));
-  } catch { toast(ui('pdfMissing')); }
+  for (const path of CV_PDF) {
+    const url = encodeURI(path);                        // gère les espaces dans le nom du fichier
+    try {
+      const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+      if (!r.ok) continue;
+      const a = Object.assign(document.createElement('a'), { href: url, download: 'CV-Minh-Phuc-Tran.pdf' });
+      document.body.append(a); a.click(); a.remove();
+      return toast(ui('pdfDl'));
+    } catch { /* essai suivant */ }
+  }
+  toast(ui('pdfMissing'));
 }
 function toggleLang() {
   state.lang = state.lang === 'fr' ? 'en' : 'fr';
@@ -722,18 +727,42 @@ const music = (() => {
      (Si ce premier geste vise le lecteur lui-même, on laisse ses boutons agir seuls :
       sinon « démarrage auto » + « Play » s'annulaient.) */
   let armed = true;
-  const disarm = () => { armed = false; removeEventListener('pointerdown', kick, true); removeEventListener('keydown', kick, true); };
+  const disarm = () => { armed = false; if (mutedAuto) return; removeEventListener('pointerdown', kick, true); removeEventListener('keydown', kick, true); };
+  let mutedAuto = false, swallowPlayerClick = false;
   const kick = (e) => {
+    if (mutedAuto) {                                     // la musique joue déjà en sourdine : on remet le son
+      mutedAuto = false;
+      audio.muted = false;
+      player.classList.remove('wants-tap');
+      if (audio.paused) play();
+      if (e.target?.closest?.('.player')) swallowPlayerClick = true;   // ce clic ne doit pas mettre en pause
+      disarm();
+      return;
+    }
     if (!armed) return;
     disarm();
     if (e.target?.closest?.('.player')) return;
     ready.then(play);
   };
+  // évite que le clic qui réactive le son déclenche aussi pause / muet
+  player.addEventListener('click', (e) => { if (swallowPlayerClick) { swallowPlayerClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
   addEventListener('pointerdown', kick, true);
   addEventListener('keydown', kick, true);
   ready.then(async () => {
     if (!tracks.length) return disarm();
-    if (await play()) disarm();                          // autoplay accepté : rien d'autre à faire
+    if (await play()) return disarm();                   // autoplay avec son accepté
+    // son bloqué par le navigateur : on lance quand même la musique EN SOURDINE dès l'ouverture
+    // (toujours autorisé) ; le son s'active au premier clic, toucher ou touche.
+    audio.muted = true;
+    mutedAuto = true;
+    player.classList.add('wants-tap');
+    for (let k = 0; k < 4 && mutedAuto; k++) {          // réessaie si le chargement de la piste interrompt le démarrage
+      try { await audio.play(); break; }
+      catch (err) {
+        if (err?.name !== 'AbortError') { mutedAuto = false; audio.muted = false; break; }
+        await new Promise((r) => audio.addEventListener('canplay', r, { once: true }));
+      }
+    }
   });
 
   return { relabel };
@@ -928,10 +957,7 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
         // 3 aplats nets : ombre bleu nuit, ton bleu électrique, lumière glace
         vec3 cShadow = vec3(.04, .11, .27), cMid = vec3(.05, .38, .78), cLight = vec3(.78, .95, 1.);
         vec3 col = lit < .42 ? cShadow : (lit < .70 ? cMid : cLight);
-        // trame de points (halftone) dans l'ombre, comme l'interface
-        vec2 g = mod(gl_FragCoord.xy, 7.) - 3.5;
-        float dots = 1. - smoothstep(1.1, 1.6, length(g));
-        if (lit < .42) col = mix(col, vec3(.0, .50, .88), dots * .30);
+
         // contour : silhouette nette + fin liseré cyan à l'extérieur uniquement
         float body = smoothstep(.560, .566, n);
         float rim = smoothstep(.548, .553, n) - body;
