@@ -705,3 +705,107 @@ body:not([data-view="page"]) .page.fx-exit-page { visibility: visible; pointer-e
 .tbl thead th { box-shadow: 0 -12px 0 rgba(7,20,43,.96); }
 /* en-tête collé totalement opaque : plus aucun texte fantôme en transparence */
 .tbl thead th { background: #081631; box-shadow: 0 -12px 0 #081631; }
+
+/* =========================================================
+   MOBILE / TACTILE
+   ========================================================= */
+button, a, .mitem, .opt { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* écrans tactiles : pas d'aide clavier */
+@media (hover: none) { .prompt { display: none; } }
+
+/* ---- Téléphones (portrait) ---- */
+@media (max-width: 700px) {
+  /* lecteur : pleine largeur, compact, toujours en haut */
+  .player { top: 8px; width: calc(100vw - 16px); padding: 6px 12px 6px 8px; gap: 2px; }
+  .player__eq, .player__range { display: none; }
+  .player__btn { width: 30px; height: 30px; }
+  .player__btn--main { width: 36px; height: 36px; }
+  .player__title { font-size: 15px; }
+  .player::after { right: 8px; }
+  .hud, .menu__status, .prompt { display: none; }
+
+  /* menu */
+  .menu__id { top: 74px; left: 6vw; }
+  .menu__name { font-size: 24px; }
+  .menu__role { font-size: 11px; letter-spacing: .14em; }
+  .menu__list { left: 7vw; top: 54%; gap: 10px; transform: translateY(-45%) rotate(-6deg); }
+  .menu__list li { margin-left: calc(var(--i) * 10px); }
+  .mitem { font-size: clamp(30px, 10vw, 44px); padding: 0 26px 0 12px; gap: 10px; }
+  .mitem--minor { font-size: clamp(22px, 7vw, 30px); }
+  .mitem.is-active { transform: translateX(12px); }
+
+  /* pages */
+  .page { padding: 70px 4vw 70px; }
+  .page__head { column-gap: 12px; margin-bottom: 16px; }
+  .page__num { font-size: 54px; -webkit-text-stroke-width: 2px; }
+  .page__title { font-size: clamp(36px, 11vw, 54px); }
+  .page__sub { font-size: 11px; letter-spacing: .24em; }
+  .page__giant { font-size: 13vh; top: 64px; }
+  .page__ghost { font-size: 26vh; }
+  .page__body { padding: 4px 6px 40px 4px; }
+  .page__back { left: 4vw; bottom: 14px; font-size: 13px; }
+  .page__more { left: auto; right: 4vw; bottom: 16px; transform: skewX(var(--skew)); }
+
+  .lead { font-size: 15px; }
+  .h { font-size: 16px; }
+  .grid2, .skills { grid-template-columns: 1fr; gap: 0; }
+  .feature { padding: 14px 16px; }
+  .feature h3 { font-size: 24px; }
+  .feature p { font-size: 14px; }
+  .feature__top { flex-wrap: wrap; gap: 8px; }
+  .chips li { font-size: 13px; padding: 3px 9px; }
+
+  .tbl { font-size: 13px; }
+  .tbl th { padding: 4px 8px; font-size: 11px; letter-spacing: .14em; }
+  .tbl td { padding: 9px 8px; }
+  .tbl tr td:first-child { width: 34px; font-size: 15px; }
+  .tbl td b { font-size: 16px; }
+  .tbl td small { font-size: 12px; }
+  .tbl .hide-sm { display: none; }
+  .kv th { width: 110px; }
+
+  .links a { font-size: 24px; padding: 14px 16px; flex-wrap: wrap; gap: 4px 12px; }
+  .links a small { font-size: 12px; word-break: break-all; }
+  .opt { padding: 14px 16px; }
+  .opt__label { font-size: 22px; }
+
+  .intro__name { font-size: clamp(54px, 17vw, 96px); }
+}
+
+/* ---- Téléphones en paysage (peu de hauteur) ---- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .player { top: 6px; width: min(520px, 60vw); padding: 4px 10px; }
+  .player__eq { display: none; }
+  .hud, .menu__status, .prompt { display: none; }
+  .menu__id { top: 8px; left: 3vw; }
+  .menu__name { font-size: 20px; }
+  .menu__role { display: none; }
+  .menu__list { top: 56%; gap: 2px; }
+  .mitem { font-size: clamp(22px, 8.5vh, 38px); }
+  .mitem--minor { font-size: clamp(18px, 6vh, 26px); }
+  .page { padding: 58px 4vw 52px; }
+  .page__num { font-size: 40px; }
+  .page__title { font-size: 36px; }
+  .page__head { margin-bottom: 10px; }
+  .page__giant, .page__ghost { display: none; }
+  .page__back { bottom: 10px; }
+  .page__more { bottom: 10px; }
+}
+
+/* ---- Téléphones : chaque ligne de tableau devient une fiche empilée ---- */
+@media (max-width: 700px) {
+  .tbl:not(.kv) { border-spacing: 0; }
+  .tbl:not(.kv) thead { display: none; }
+  .tbl:not(.kv), .tbl:not(.kv) tbody { display: block; }
+  .tbl:not(.kv) tbody tr {
+    display: grid; grid-template-columns: 34px 1fr; margin-bottom: 8px;
+    background: rgba(7,20,43,.78); border-left: 4px solid var(--blue);
+  }
+  .tbl:not(.kv) td { display: block; background: none !important; padding: 3px 12px 3px 6px; }
+  .tbl:not(.kv) tr td:first-child { grid-row: span 6; width: auto; border-left: 0; padding: 10px 0 0 8px; }
+  .tbl:not(.kv) td:not(:first-child) { grid-column: 2; }
+  .tbl:not(.kv) td:nth-child(2) { padding-top: 10px; }
+  .tbl:not(.kv) td:last-child { padding-bottom: 10px; }
+  .tbl:not(.kv) .hide-sm { display: block; color: var(--muted); font-size: 12.5px; }
+  .tbl:not(.kv) tbody tr:hover { transform: none; }
+}

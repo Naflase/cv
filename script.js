@@ -26,7 +26,7 @@ const UI = {
     org: 'Structure', type: 'Type', status: 'Statut', ongoing: 'En cours', done: 'Terminé', notPublic: 'Non public',
     repo: 'Dépôt ↗', featured: 'Projet phare',
     pdfMissing: 'CV PDF pas encore disponible', pdfDl: 'Téléchargement du CV…', langSet: 'Langue : français',
-    noTrack: 'Ajoutez des musiques dans /musique', track: 'Piste',
+    noTrack: 'Ajoutez des musiques dans /musique', track: 'Piste', playErr: 'Piste illisible (fichier introuvable ou format non pris en charge)',
   },
   en: {
     role: 'Student developer · Systems, AI & web',
@@ -36,7 +36,7 @@ const UI = {
     org: 'Organisation', type: 'Type', status: 'Status', ongoing: 'Ongoing', done: 'Completed', notPublic: 'Not public',
     repo: 'Repo ↗', featured: 'Featured',
     pdfMissing: 'PDF résumé not available yet', pdfDl: 'Downloading résumé…', langSet: 'Language: English',
-    noTrack: 'Add music files to /musique', track: 'Track',
+    noTrack: 'Add music files to /musique', track: 'Track', playErr: 'Track unreadable (missing file or unsupported format)',
   },
 };
 
@@ -575,23 +575,38 @@ const music = (() => {
     if (tracks.length) $('trackNum').textContent = `♪ ${ui('track')} ${pad(cur + 1)} / ${pad(tracks.length)}`;
     else { $('trackNum').textContent = '♪ —'; titleEl.textContent = ui('noTrack'); }
   }
-  /* Chaque piste est chargée entièrement en mémoire (blob) avant lecture :
-     ainsi la barre de progression permet d'avancer n'importe où, même avec un
-     serveur qui ne gère pas les requêtes partielles (ex. python -m http.server). */
-  let loadToken = 0, blobUrl = null, loading = Promise.resolve();
+  /* Lecture en flux direct : la piste démarre tout de suite (aucun téléchargement
+     complet préalable, sinon « Play » semblait ne rien faire en ligne).
+     Si le serveur ne gère pas les requêtes partielles (ex. python -m http.server),
+     on bascule en arrière-plan sur une copie en mémoire pour que la barre de
+     progression puisse quand même avancer dans le morceau. */
+  let loadToken = 0, blobUrl = null, rangeOK = null;
+  async function supportsRange(src) {
+    if (rangeOK !== null) return rangeOK;
+    try {
+      const r = await fetch(src, { headers: { Range: 'bytes=0-1' }, cache: 'no-store' });
+      rangeOK = r.status === 206;
+      r.body?.cancel?.();
+    } catch { rangeOK = true; }                         // en cas de doute : flux direct
+    return rangeOK;
+  }
   function show(i) {
     cur = (i + tracks.length) % tracks.length;
     const tr = tracks[cur], token = ++loadToken;
-    audio.removeAttribute('src'); audio.load();
-    loading = fetch(tr.src)
-      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status))))
-      .then((b) => {
-        if (token !== loadToken) return;                 // une autre piste a été demandée entre-temps
-        if (blobUrl) URL.revokeObjectURL(blobUrl);
+    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+    audio.src = tr.src;                                 // flux direct immédiat
+    supportsRange(tr.src).then(async (ok) => {
+      if (ok || token !== loadToken) return;
+      try {
+        const b = await (await fetch(tr.src)).blob();
+        if (token !== loadToken) return;
+        const t = audio.currentTime, wasPlaying = !audio.paused;
         blobUrl = URL.createObjectURL(b);
         audio.src = blobUrl;
-      })
-      .catch(() => { if (token === loadToken) audio.src = tr.src; });   // repli : lecture directe
+        audio.currentTime = t;
+        if (wasPlaying) audio.play().catch(() => {});
+      } catch { /* on garde le flux direct */ }
+    });
     relabel();
     titleEl.textContent = tr.title;
     $('trackBar').style.width = '0';
@@ -607,7 +622,12 @@ const music = (() => {
       }
     });
   }
-  async function play() { if (!tracks.length) return; await loading; try { await audio.play(); } catch {} }
+  // play() est appelé directement dans le geste de l'utilisateur (sinon le navigateur bloque le son)
+  async function play() {
+    if (!tracks.length) return;
+    try { await audio.play(); }
+    catch (err) { if (err?.name === 'NotAllowedError') return; toast(ui('playErr')); }
+  }
   const toggle = () => (audio.paused ? play() : audio.pause());
   function go(step) {
     if (!tracks.length) return;
@@ -620,7 +640,11 @@ const music = (() => {
   audio.addEventListener('pause', () => { player.classList.remove('is-playing'); $('playBtn').setAttribute('aria-label', 'Lecture'); });
   audio.addEventListener('ended', () => { show(cur + 1); play(); });
   audio.addEventListener('timeupdate', () => { if (audio.duration) $('trackBar').style.width = `${(audio.currentTime / audio.duration) * 100}%`; });
-  audio.addEventListener('error', () => { if (tracks.length && ++errors < tracks.length) { show(cur + 1); play(); } });
+  audio.addEventListener('error', () => {
+    if (!tracks.length || !audio.getAttribute('src')) return;
+    toast(ui('playErr'));                               // fichier introuvable ou format non lu par ce navigateur
+    if (++errors < tracks.length) { show(cur + 1); play(); }
+  });
   player.querySelector('.player__bar').addEventListener('click', (e) => {
     if (!Number.isFinite(audio.duration) || !audio.duration) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -662,9 +686,17 @@ const music = (() => {
   const ready = load();
   // la musique démarre à la première interaction (exigence des navigateurs)
   let armed = true;
-  const kick = () => { if (!armed) return; armed = false; ready.then(play); };
-  addEventListener('pointerdown', kick, { once: true });
-  addEventListener('keydown', kick, { once: true });
+  // (si ce premier geste vise le lecteur lui-même, on laisse ses boutons agir seuls :
+  //  sinon « démarrage auto » + « Play » s'annulaient et rien ne se passait)
+  const kick = (e) => {
+    if (!armed) return;
+    armed = false;
+    removeEventListener('pointerdown', kick); removeEventListener('keydown', kick);
+    if (e.target?.closest?.('.player')) return;
+    ready.then(play);
+  };
+  addEventListener('pointerdown', kick);
+  addEventListener('keydown', kick);
   return { relabel };
 })();
 
@@ -680,7 +712,9 @@ const world = { setMode() {} };       // remplacé quand Three.js est chargé
   catch { console.warn('[CV] Three.js indisponible : décor 3D désactivé'); return; }
 
   const renderer = new THREE.WebGLRenderer({ canvas: $('world'), antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  // mobiles : résolution 3D réduite (fluidité + batterie)
+  const SMALL = matchMedia('(max-width: 700px), (max-height: 500px)').matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, SMALL ? 1.25 : 1.75));
   renderer.setClearColor(0x07142b);
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x07142b, 30, 120);
