@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Minh-Phuc Tran — CV</title>
+  <!-- Sécurité : seules les sources nécessaires sont autorisées -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="description" content="CV de Minh-Phuc Tran — étudiant Epitech, développeur systèmes, IA et web." />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<!-- data-view : "intro" → "menu" ⇄ "page" -->
+<body data-view="intro">
+
+  <!-- ===== Couche 0 : décor 3D (Three.js) + dégradé ===== -->
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+
+  <!-- ===== Couche 1 : graphisme & lumière ===== -->
+  <div class="fx-lines" aria-hidden="true"></div>
+  <div class="fx-halftone" aria-hidden="true"></div>
+  <div class="fx-bloom" aria-hidden="true"></div>
+  <!-- voile : masque le décor 3D pendant la coupe caméra (transition panneau) -->
+  <div class="veil" id="veil" aria-hidden="true"></div>
+
+  <!-- ===== Intro : nom + prénom seulement ===== -->
+  <section class="intro" id="intro" aria-label="Introduction">
+    <div class="intro__slash"></div>
+    <div class="intro__band"></div>
+    <h1 class="intro__name">
+      <span class="intro__first">MINH-PHUC</span>
+      <span class="intro__last">TRAN</span>
+    </h1>
+    <div class="intro__glint"></div>
+  </section>
+
+  <!-- ===== Menu principal ===== -->
+  <section class="menu" id="menu" aria-label="Menu">
+    <header class="menu__id">
+      <span class="menu__name">MINH-PHUC TRAN</span>
+      <span class="menu__role" data-i18n="role"></span>
+    </header>
+    <nav aria-label="Rubriques"><ul class="menu__list" id="menuList"></ul></nav>
+    <aside class="menu__status">
+      <div class="status__row"><span data-i18n="statSchool"></span><b>EPITECH · NICE</b></div>
+      <div class="status__row"><span data-i18n="statProjects"></span><b id="statProjects"></b></div>
+      <div class="status__row"><span data-i18n="statXp"></span><b id="statXp"></b></div>
+    </aside>
+  </section>
+
+  <!-- ===== Page plein écran (sous-catégorie) ===== -->
+  <section class="page" id="page" aria-labelledby="pageTitle">
+    <div class="page__ghost" id="pageGhost" aria-hidden="true"></div>
+    <div class="page__giant" id="pageGiant" aria-hidden="true"></div>
+    <header class="page__head">
+      <span class="page__num" id="pageNum"></span>
+      <h2 class="page__title" id="pageTitle"></h2>
+      <span class="page__sub" id="pageSub"></span>
+    </header>
+    <div class="page__body" id="pageBody" tabindex="-1"></div>
+    <button class="page__back" id="backBtn" type="button"></button>
+    <button class="page__more" id="pageMore" type="button" aria-label="Faire défiler">▼ Suite</button>
+  </section>
+
+  <!-- ===== Transition : lames diagonales ===== -->
+  <div class="blades" id="blades" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="iris" id="iris" aria-hidden="true"><svg class="iris__svg"><circle class="iris__ring" /></svg></div>
+
+  <!-- ===== Lecteur de musique : fixe, haut centre, sur tous les écrans ===== -->
+  <div class="player is-empty" id="player" role="region" aria-label="Lecteur de musique">
+    <button class="player__btn" id="prevBtn" type="button" aria-label="Piste précédente">
+      <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+    </button>
+    <button class="player__btn player__btn--main" id="playBtn" type="button" aria-label="Lecture">
+      <svg class="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+    </button>
+    <button class="player__btn" id="nextBtn" type="button" aria-label="Piste suivante">
+      <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+    </button>
+    <div class="player__info">
+      <span class="player__label" id="trackNum">♪ —</span>
+      <div class="player__title"><span id="trackTitle"></span></div>
+      <div class="player__bar"><i id="trackBar"></i></div>
+    </div>
+    <span class="player__eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <div class="player__vol">
+      <button class="player__btn player__btn--vol" id="muteBtn" type="button" aria-label="Couper le son">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w1" d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2"/><path class="w2" d="M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/><path class="x" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <input class="player__range" id="volRange" type="range" min="0" max="100" step="1" value="60" aria-label="Volume" />
+    </div>
+    <audio id="audio" preload="metadata"></audio>
+  </div>
+
+  <!-- ===== Micro-UI : horloge + barre d'actions ===== -->
+  <aside class="hud" aria-hidden="true">
+    <div class="hud__date" id="hudDate"></div>
+    <div class="hud__time" id="hudTime"></div>
+    <div class="hud__moon" id="hudMoon"></div>
+  </aside>
+  <footer class="prompt" id="prompt"></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
