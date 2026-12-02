@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>CV - Minh-Phuc Tran</title>
+<style>
+  /* CV classique, une page A4, lisible par les logiciels de tri (ATS) :
+     une colonne, texte réel, titres standards, aucune image ni tableau de mise en page. */
+  @page { size: A4; margin: 13mm 15mm; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #111; }
+  .page { max-width: 180mm; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 9pt; }
+  h1 { font-size: 19pt; letter-spacing: .5pt; font-weight: 700; }
+  .title { font-size: 10.5pt; margin-top: 2pt; }
+  .contact { margin-top: 4pt; font-size: 9pt; }
+  .contact a { color: #111; text-decoration: none; }
+
+  h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: 1pt; border-bottom: .8pt solid #111;
+       padding-bottom: 1.5pt; margin: 9pt 0 4.5pt; }
+  p.summary { text-align: justify; }
+
+  .item { margin-bottom: 4.5pt; break-inside: avoid; }
+  .row { display: flex; justify-content: space-between; gap: 8pt; }
+  .row b { font-weight: 700; }
+  .date { white-space: nowrap; font-size: 9pt; }
+  .sub { font-style: italic; }
+  ul { margin: 1.5pt 0 0 12pt; }
+  li { margin-bottom: .8pt; }
+
+  .skills div { margin-bottom: 1.5pt; }
+  .skills b { display: inline-block; min-width: 31mm; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Minh-Phuc TRAN</h1>
+    <div class="title">Étudiant en informatique à Epitech - Recherche un stage de 6 mois à partir du 1<sup>er</sup> mars 2027</div>
+    <div class="contact">
+      Nice, France &nbsp;|&nbsp; <a href="mailto:minh-phuc.tran@epitech.eu">minh-phuc.tran@epitech.eu</a> &nbsp;|&nbsp;
+      <a href="https://www.linkedin.com/in/minh-phuc-tran-5ba4b7264/">linkedin.com/in/minh-phuc-tran-5ba4b7264</a> &nbsp;|&nbsp;
+      <a href="https://github.com/Naflase">github.com/Naflase</a>
+    </div>
+  </header>
+
+  <h2>Profil</h2>
+  <p class="summary">
+    Étudiant à Epitech, j'ai fait une année à Beijing Jiaotong University à Pékin. J'aime surtout la programmation système
+    en C et C++ et je développe des outils autour des assistants de code IA. J'ai fait plusieurs stages en infrastructure web
+    et je travaille aussi en restauration à côté de mes études. Je cherche un stage de 6 mois en développement à partir du 1<sup>er</sup> mars 2027.
+  </p>
+
+  <h2>Formation</h2>
+  <div class="item">
+    <div class="row"><span><b>Epitech</b>, Nice</span><span class="date">2022 - 2027</span></div>
+    <div class="sub">École d'informatique, apprentissage par projets</div>
+    <div>C, C++, Python, HTML, Linux, GitHub, ROS, informatique quantique, cloud computing</div>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Beijing Jiaotong University (北京交通大学)</b>, Pékin, Chine</span><span class="date">sept. 2025 - juil. 2026</span></div>
+    <div class="sub">Computer Science</div>
+    <div>Deep learning, Linux, mathématiques, méthodes formelles en génie logiciel, cloud et big data, économie de l'ingénierie, chinois</div>
+  </div>
+
+  <h2>Expérience professionnelle</h2>
+  <div class="item">
+    <div class="row"><span><b>Stagiaire</b> - ASCII Informatique, Nice</span><span class="date">2023 - aujourd'hui</span></div>
+    <div class="sub">3 stages : sept. 2026 - aujourd'hui (temps partiel), avr. - juil. 2025, juil. - déc. 2023</div>
+    <ul>
+      <li>Travail sur l'infrastructure web et les logiciels internet.</li>
+      <li>Développement avec Visual InterDev.</li>
+    </ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Serveur (CDD)</b> - Restaurant Chez Tanh, Nice</span><span class="date">juil. 2026 - aujourd'hui</span></div>
+    <ul>
+      <li>Accueil et placement des clients, prise de commande et service en salle.</li>
+      <li>Lien avec la cuisine, encaissements, respect des normes d'hygiène.</li>
+    </ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Stagiaire à temps partiel</b> - Restaurant Chez Tanh, Nice</span><span class="date">oct. 2024 - févr. 2025</span></div>
+    <ul><li>Création du site web du restaurant.</li></ul>
+  </div>
+
+  <h2>Projets</h2>
+  <div class="item">
+    <div class="row"><span><b>Grand Sage</b> - assistant vocal pour Claude Code sur macOS</span><span class="date">TypeScript, Electron, Python</span></div>
+    <ul><li>Se lance avec un mot-clé, garde en mémoire ce qu'il apprend et peut apprendre de nouvelles commandes. Avec une extension VS Code qui compte le temps de travail.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>AzaharPlus macOS</b> - émulateur 3DS open source (fork)</span><span class="date">C++, CMake, GitHub Actions</span></div>
+    <ul><li>Version pour les Mac Apple Silicon et lobby en ligne. Correction de la CI (MSVC, zlib, MSYS2, libretro Android).</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>LeRobot arm</b> - bras robotique SO-101</span><span class="date">Python, ROS 2, MuJoCo, Docker</span></div>
+    <ul><li>Contrôle du bras avec ROS 2 et simulation dans MuJoCo (projet de 5e année).</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Kanban</b> - application de gestion de tâches à plusieurs</span><span class="date">React, Express, Drizzle, Docker</span></div>
+    <ul><li>Reprise et modernisation d'un ancien code.</li></ul>
+  </div>
+  <div class="item">
+    <div><b>Projets Epitech :</b> Raytracer, Arcade, Zappy, R-Type, The Plazza (C++), Neural Network, Gomoku, Cryptography, Trade (Python),
+    Panoramix, Minishell, 42sh (C), Area (web).</div>
+  </div>
+
+  <h2>Compétences</h2>
+  <div class="skills">
+    <div><b>Langages</b> C, C++, Python, TypeScript, Haskell, HTML</div>
+    <div><b>Systèmes</b> Linux, POSIX, threads, shell, ROS 2</div>
+    <div><b>Web</b> React, Vue, Node.js, Express, Vite, Vitest</div>
+    <div><b>Outils</b> Git, GitHub, GitHub Actions, Docker, Electron, extensions VS Code</div>
+    <div><b>IA</b> Claude Code, travail avec plusieurs agents IA, prompts, deep learning</div>
+    <div><b>Langues</b> Français, anglais, vietnamien, chinois (HSK 3), espagnol</div>
+  </div>
+
+</div>
+</body>
+</html>

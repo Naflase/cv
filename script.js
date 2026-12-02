@@ -77,7 +77,7 @@ const XP = [
 const EDU = [
   { name: 'EPITECH', sub: { fr: 'L’école de l’excellence informatique · pédagogie par projets', en: 'School of IT excellence · project-based learning' },
     from: '2022', to: '2027', ongoing: true, city: 'Nice, France',
-    skills: ['C', 'C++', 'Python', 'HTML', 'Linux', 'GitHub', 'ROS (Robot Operating System)'] },
+    skills: ['C', 'C++', 'Python', 'HTML', 'Linux', 'GitHub', 'ROS (Robot Operating System)', { fr: 'Informatique quantique', en: 'Quantum computing' }, 'Cloud Computing'] },
   { name: '北京交通大学', latin: 'Beijing Jiaotong University', sub: { fr: 'Computer Science', en: 'Computer Science' },
     from: { fr: 'sept. 2025', en: 'Sep 2025' }, to: { fr: 'juil. 2026', en: 'Jul 2026' }, ongoing: false, city: { fr: 'Pékin, Chine', en: 'Beijing, China' },
     skills: ['Linux', 'Deep learning', { fr: 'Chinois', en: 'Chinese' }, { fr: 'Culture chinoise', en: 'Chinese culture' },
@@ -85,12 +85,21 @@ const EDU = [
       'Modeling and Formal Methods in Software Engineering', 'Cloud Computing and Big Data Platforms'] },
 ];
 
+// Groupes de compétences (GitHub + LinkedIn + formations). Le 5e élément optionnel est un id.
 const SKILLS = [
-  [{ fr: 'Langages', en: 'Languages' }, ['C', 'C++', 'Python', 'TypeScript', 'Haskell']],
-  [{ fr: 'Systèmes', en: 'Systems' }, ['POSIX', 'Threads', 'Shells', 'CSFML', 'ROS 2']],
+  [{ fr: 'Langages', en: 'Languages' }, ['C', 'C++', 'Python', 'TypeScript', 'Haskell', 'HTML']],
+  [{ fr: 'Systèmes', en: 'Systems' }, ['Linux', 'POSIX', 'Threads', 'Shells', 'CSFML', 'ROS 2']],
   [{ fr: 'Web', en: 'Web' }, ['React', 'Vue', 'Node.js', 'Express', 'Vite', 'Vitest']],
-  [{ fr: 'Outils', en: 'Tooling' }, ['Docker', 'GitHub Actions', 'Electron', 'VS Code extensions']],
-  [{ fr: 'Domaines', en: 'Domains' }, [{ fr: 'Agents IA', en: 'AI agents' }, { fr: 'Simulation robotique', en: 'Robotics simulation' }, { fr: 'IA de jeu', en: 'Game AI' }, { fr: 'Cryptographie', en: 'Cryptography' }]],
+  [{ fr: 'Outils', en: 'Tooling' }, ['Git', 'GitHub', 'Docker', 'GitHub Actions', 'Electron', 'VS Code extensions']],
+  [{ fr: 'IA & agents', en: 'AI & agents' }, [{ fr: 'Agents de code IA (Claude Code)', en: 'AI coding agents (Claude Code)' },
+    { fr: 'Orchestration multi-agents', en: 'Multi-agent orchestration' }, { fr: 'Assistant vocal IA', en: 'AI voice assistant' },
+    { fr: 'Mémoire & compétences d’agents', en: 'Agent memory & skills' }, 'Prompt engineering', 'Deep learning', { fr: 'Réseaux de neurones', en: 'Neural networks' }]],
+  [{ fr: 'Domaines', en: 'Domains' }, [{ fr: 'Agents IA', en: 'AI agents' }, { fr: 'Simulation robotique', en: 'Robotics simulation' }, { fr: 'IA de jeu', en: 'Game AI' }, { fr: 'Cryptographie', en: 'Cryptography' }], 'domains'],
+  [{ fr: 'Acquis en formation', en: 'From my studies' }, [{ fr: 'Informatique quantique', en: 'Quantum computing' }, 'Cloud Computing',
+    'Cloud Computing and Big Data Platforms', 'Modeling and Formal Methods in Software Engineering',
+    { fr: 'Mathématiques', en: 'Mathematics' }, { fr: 'Économie de l’ingénierie', en: 'Engineering economics' }]],
+  [{ fr: 'Langues', en: 'Languages' }, [{ fr: 'Français', en: 'French' }, { fr: 'Anglais', en: 'English' }, { fr: 'Vietnamien', en: 'Vietnamese' },
+    { fr: 'Chinois — HSK 3', en: 'Chinese — HSK 3' }, { fr: 'Espagnol', en: 'Spanish' }]],
   [{ fr: 'Humain', en: 'Soft skills' }, [{ fr: 'Service client', en: 'Customer service' }, { fr: 'Travail en équipe', en: 'Teamwork' }, { fr: 'Gestion de caisse', en: 'Cash handling' }]],
 ];
 
@@ -151,8 +160,8 @@ const SECTIONS = [
         <div class="block">
           <p class="h">${t({ fr: 'À propos', en: 'About' })}</p>
           <p class="lead">${esc(t({
-            fr: 'Étudiant à Epitech, je construis des outils autour des agents de code IA et des projets de programmation système en C et C++. Basé à Nice, ouvert à de nouvelles opportunités.',
-            en: 'Epitech student building tools around AI coding agents and systems programming projects in C and C++. Based in Nice, open to new opportunities.' }))}</p>
+            fr: 'Étudiant à Epitech, je construis des outils autour des agents de code IA et des projets de programmation système en C et C++. Basé à Nice, je recherche un stage de 6 mois à partir du 1er mars 2027.',
+            en: 'Epitech student building tools around AI coding agents and systems programming projects in C and C++. Based in Nice, looking for a 6-month internship starting March 1, 2027.' }))}</p>
         </div>
         <div class="block">
           <p class="h">${t({ fr: 'Fiche', en: 'Card' })}</p>
@@ -161,14 +170,14 @@ const SECTIONS = [
                [{ fr: 'École', en: 'School' }, 'EPITECH — European Institute of Technology'],
                [{ fr: 'Ville', en: 'City' }, 'Nice, France'],
                [{ fr: 'Poste actuel', en: 'Current role' }, t({ fr: 'Stagiaire à temps partiel · ASCII Informatique', en: 'Part-time intern · ASCII Informatique' })],
-               [{ fr: 'Recherche', en: 'Looking for' }, t({ fr: 'Stage, alternance, projet', en: 'Internship, work-study, project' })]]
+               [{ fr: 'Recherche', en: 'Looking for' }, t({ fr: 'Stage de 6 mois dès le 1er mars 2027', en: '6-month internship from March 1, 2027' })]]
               .map(([k, v]) => `<tr><th>${esc(t(k))}</th><td>${esc(v)}</td></tr>`).join('')}
           </tbody></table>
         </div>
       </div>
       <div class="block">
         <p class="h">${t({ fr: 'Domaines', en: 'Domains' })}</p>
-        <ul class="chips">${SKILLS[4][1].map((s) => `<li>${esc(t(s))}</li>`).join('')}</ul>
+        <ul class="chips">${SKILLS.find((g) => g[2] === 'domains')[1].map((s) => `<li>${esc(t(s))}</li>`).join('')}</ul>
       </div>`,
   },
   {
@@ -245,7 +254,7 @@ const SECTIONS = [
   {
     id: 'contact', label: { fr: 'Contact', en: 'Contact' }, sub: 'Link',
     html: () => `
-      <p class="lead block">${esc(t({ fr: 'Stage, alternance ou projet : écrivez-moi.', en: 'Internship, work-study or project: get in touch.' }))}</p>
+      <p class="lead block">${esc(t({ fr: 'Je recherche un stage de 6 mois à partir du 1er mars 2027 : écrivez-moi.', en: 'I am looking for a 6-month internship starting March 1, 2027: get in touch.' }))}</p>
       <div class="links">
         <a href="mailto:${esc(LINKS.email)}">E-mail <small>${esc(LINKS.email)}</small></a>
         <a href="${esc(LINKS.github)}" target="_blank" rel="noopener noreferrer">GitHub <small>github.com/Naflase ↗</small></a>
@@ -805,10 +814,14 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
       void main(){
         if (!gl_FrontFacing) {
           // vue de dessous : surface lumineuse qui ondule (fenêtre de lumière)
-          float rip = sin(vW.x * .8 + uTime * 1.3) * sin(vW.z * .7 - uTime * 1.1);
+          // reflets de lumière organiques (réseau de caustiques déformé), plus de grille de taches
+          vec2 q = vW.xz * .32;
+          float c1 = sin(q.x + sin(q.y * 1.3 + uTime * .55) * 1.8) * sin(q.y + sin(q.x * 1.1 - uTime * .45) * 1.8);
+          float c2 = sin(q.x * 1.9 - uTime * .3 + sin(q.y * .9) * 2.2) * sin(q.y * 1.7 + uTime * .35);
+          float caust = pow(1. - abs(c1), 7.) * .7 + pow(1. - abs(c2), 9.) * .4;
           float d = length(vW.xz - vec2(0., -20.));
-          vec3 u = mix(vec3(.55,.95,1.), vec3(.0,.32,.55), smoothstep(5., 70., d));
-          u += vec3(.6,1.,1.) * smoothstep(.6, 1., rip) * .35 * (1. - smoothstep(10., 60., d));
+          vec3 u = mix(vec3(.45,.85,.95), vec3(.0,.30,.52), smoothstep(5., 75., d));
+          u += vec3(.65,1.,1.) * caust * .45 * (1. - smoothstep(15., 70., d));
           gl_FragColor = vec4(u, 1.); return;
         }
         vec3 c = mix(vec3(.01,.05,.15), vec3(.0,.42,.85), smoothstep(-.5,.8,vH));
@@ -863,34 +876,76 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   }
 
   // bulles qui remontent
-  const BN = 220, bp = new Float32Array(BN * 3);
+  const BN = 140, bp = new Float32Array(BN * 3);
   for (let i = 0; i < BN; i++) bp.set([(Math.random() - .5) * 40, UNDER_Y - 2 - Math.random() * 24, -4 - Math.random() * 40], i * 3);
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bp, 3));
-  const bubbleMat = new THREE.PointsMaterial({ color: 0xd4f6ff, size: .22, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  // textures rondes (sinon les particules s'affichent en petits carrés nets)
+  function dotTexture(kind) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    if (kind === 'bubble') {                 // bulle : contour clair + reflet, centre transparent
+      const r = g.createRadialGradient(32, 32, 14, 32, 32, 30);
+      r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(.75, 'rgba(255,255,255,.35)');
+      r.addColorStop(.9, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(24, 22, 4, 0, Math.PI * 2); g.fill();
+    } else {                                 // lueur douce
+      const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+  const bubbleMat = new THREE.PointsMaterial({ color: 0xd4f6ff, size: .42, map: dotTexture('bubble'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   scene.add(new THREE.Points(bg, bubbleMat));
 
-  // nuages lents
-  const clouds = [];
-  for (let i = 0; i < 6; i++) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-    const cg = c.getContext('2d');
-    for (let k = 0; k < 18; k++) {
-      const x = 40 + Math.random() * 430, y = 50 + Math.random() * 30, r = 30 + Math.random() * 50;
-      const gr = cg.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, 'rgba(120,180,255,.22)'); gr.addColorStop(1, 'rgba(120,180,255,0)');
-      cg.fillStyle = gr; cg.fillRect(0, 0, 512, 128);
-    }
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 22), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false }));
-    m.position.set(-140 + i * 50, 22 + Math.random() * 26, -120 - Math.random() * 40);
-    m.userData.v = .01 + Math.random() * .015;
-    scene.add(m); clouds.push(m);
-  }
+  // nuages : couche procédurale (bruit fractal) éclairée par la lune, qui dérive lentement.
+  // Dessinée devant les étoiles et la lune (ordre de rendu) pour qu'ils passent derrière.
+  const moonDir = new THREE.Vector3(14, 34, -150).normalize();
+  const cloudMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
+    uniforms: { uTime: { value: 0 }, uMoon: { value: moonDir } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `
+      uniform float uTime; uniform vec3 uMoon; varying vec3 vP;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
+        return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
+      float fbm(vec2 p){ float v = 0., a = .5; mat2 r = mat2(.8,.6,-.6,.8);
+        for (int k = 0; k < 6; k++){ v += a * noise(p); p = r * p * 2.02 + 3.1; a *= .5; } return v; }
+      void main(){
+        vec3 d = normalize(vP);
+        if (d.y <= 0.0) discard;
+        // projection sur un « plafond » de nuages : perspective naturelle vers l'horizon
+        vec2 uv = d.xz / (d.y + .12) * 1.35;
+        vec2 wind = vec2(uTime * .010, uTime * .003);
+        float n = fbm(uv + wind) * .72 + fbm(uv * 2.6 - wind * 1.7 + 11.3) * .38;
+        float dens = smoothstep(.46, .80, n);
+        dens *= smoothstep(.0, .10, d.y) * (1. - smoothstep(.45, .85, d.y));   // bande de ciel
+        if (dens < .002) discard;
+        // éclairage : on compare la densité un peu plus loin, en direction de la lune
+        vec2 toMoon = normalize(uMoon.xz) * .09;
+        float nl = fbm(uv + wind + toMoon) * .72 + fbm((uv + toMoon) * 2.6 - wind * 1.7 + 11.3) * .38;
+        float lit = clamp((n - nl) * 5. + .35, 0., 1.);
+        float nearMoon = pow(max(dot(d, uMoon), 0.), 18.);
+        vec3 shadow = vec3(.035, .07, .16), light = vec3(.42, .60, .82);
+        vec3 col = mix(shadow, light, lit * (.45 + nearMoon * 1.3));
+        // liseré argenté sur les bords fins, surtout autour de la lune
+        float edge = smoothstep(.0, .35, dens) * (1. - smoothstep(.35, .9, dens));
+        col += vec3(.75, .9, 1.) * edge * (.10 + nearMoon * 1.4);
+        gl_FragColor = vec4(col, dens * .92);
+      }`,
+  });
+  const cloudLayer = new THREE.Mesh(new THREE.SphereGeometry(120, 48, 24), cloudMat);
+  cloudLayer.renderOrder = 3;
+  stars.renderOrder = 1; moon.renderOrder = 2;
+  scene.add(cloudLayer);
 
   // particules lumineuses qui montent
   const FN = 260, fp = new Float32Array(FN * 3);
   for (let i = 0; i < FN; i++) fp.set([(Math.random() - .5) * 60, Math.random() * 20 - 1, -Math.random() * 60], i * 3);
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
-  scene.add(new THREE.Points(fg, new THREE.PointsMaterial({ color: 0x29e6ff, size: .14, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })));
+  scene.add(new THREE.Points(fg, new THREE.PointsMaterial({ color: 0x29e6ff, size: .3, map: dotTexture('glow'), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })));
 
   // cadrages : au-dessus de l'eau (menu) / sous l'eau (pages)
   const SHOTS = {
@@ -946,7 +1001,7 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
       }
       b.needsUpdate = true;
     }
-    clouds.forEach((c) => { c.position.x += c.userData.v; if (c.position.x > 140) c.position.x = -140; });
+    cloudMat.uniforms.uTime.value = tt;
     const a = fg.attributes.position;
     for (let i = 0; i < FN; i++) { let y = a.getY(i) + .012; if (y > 20) y = -1; a.setY(i, y); }
     a.needsUpdate = true;

@@ -830,3 +830,6 @@ body.is-loading .intro { cursor: progress; }
 }
 body.is-loading .intro::after { opacity: 1; animation: loadbar 1s linear infinite !important; animation-play-state: running !important; }
 @keyframes loadbar { from { background-position: -100% 0; } to { background-position: 200% 0; } }
+
+/* traits diagonaux de fond retirés */
+.fx-lines { display: none; }
