@@ -36,7 +36,7 @@ const UI = {
     no: 'N°', name: 'Nom', stack: 'Technologies', source: 'Source', link: 'Lien', period: 'Période', role2: 'Poste',
     org: 'Structure', type: 'Type', status: 'Statut', ongoing: 'En cours', done: 'Terminé', notPublic: 'Non public',
     repo: 'Dépôt ↗', featured: 'Projet phare',
-    pdfMissing: 'CV PDF pas encore disponible', pdfDl: 'Téléchargement du CV…', langSet: 'Langue : français',
+    pdfMissing: 'CV PDF pas encore disponible', pdfDl: 'Téléchargement du CV…', langSet: 'Langue : français', sfxOn: 'Effets sonores activés', sfxOff: 'Effets sonores coupés',
     noTrack: 'Ajoutez des musiques dans /musique', track: 'Piste', playErr: 'Piste illisible (fichier introuvable ou format non pris en charge)',
   },
   en: {
@@ -46,7 +46,7 @@ const UI = {
     no: 'No.', name: 'Name', stack: 'Stack', source: 'Source', link: 'Link', period: 'Period', role2: 'Role',
     org: 'Organisation', type: 'Type', status: 'Status', ongoing: 'Ongoing', done: 'Completed', notPublic: 'Not public',
     repo: 'Repo ↗', featured: 'Featured',
-    pdfMissing: 'PDF résumé not available yet', pdfDl: 'Downloading résumé…', langSet: 'Language: English',
+    pdfMissing: 'PDF résumé not available yet', pdfDl: 'Downloading résumé…', langSet: 'Language: English', sfxOn: 'Sound effects on', sfxOff: 'Sound effects off',
     noTrack: 'Add music files to /musique', track: 'Track', playErr: 'Track unreadable (missing file or unsupported format)',
   },
 };
@@ -161,6 +161,129 @@ function wipe(els) {
     el.classList.add('wipe');
   });
 }
+
+
+/* ---------- Effets sonores (SFX) ----------
+   Sons ORIGINAUX générés en direct (Web Audio), aucun fichier : « tic » cristallin au
+   déplacement, arpège brillant à la validation, note descendante au retour, souffle pour
+   les transitions et « plouf » à bulles pour la flaque. Activables dans « Autre ». */
+const sfx = (() => {
+  let ctx = null, out = null, wet = null;
+  let on = (() => { try { return localStorage.getItem('cv-sfx') !== 'off'; } catch { return true; } })();
+
+  // réverbération générée (petite salle « aquatique ») : donne de l'espace aux sons
+  function impulse(c, seconds = 1.3, decay = 3.2) {
+    const len = Math.floor(c.sampleRate * seconds), buf = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return buf;
+  }
+  function ready() {
+    if (!on) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 4;
+      comp.connect(ctx.destination);
+      out = ctx.createGain(); out.gain.value = .30; out.connect(comp);            // son direct
+      const rev = ctx.createConvolver(); rev.buffer = impulse(ctx);
+      const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 6500;
+      wet = ctx.createGain(); wet.gain.value = .22;
+      wet.connect(rev).connect(tone).connect(comp);                                 // envoi réverb
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  // routage : panoramique + direct + envoi réverb
+  function bus(at, pan = 0, send = 1) {
+    const p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    if (p.pan) p.pan.setValueAtTime(pan, at);
+    const s = ctx.createGain(); s.gain.value = send;
+    p.connect(out); p.connect(s).connect(wet);
+    return p;
+  }
+  // cloche de verre (synthèse FM) : attaque nette, extinction cristalline
+  function glass(freq, at, dur, { gain = .14, ratio = 3.5, index = 2.2, pan = 0, slide = 0, send = 1 } = {}) {
+    const car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+    car.type = 'sine'; mod.type = 'sine';
+    car.frequency.setValueAtTime(freq, at); mod.frequency.setValueAtTime(freq * ratio, at);
+    if (slide) { car.frequency.exponentialRampToValueAtTime(slide, at + dur * .8); mod.frequency.exponentialRampToValueAtTime(slide * ratio, at + dur * .8); }
+    mg.gain.setValueAtTime(freq * index, at); mg.gain.exponentialRampToValueAtTime(freq * .05, at + dur);   // timbre qui s'adoucit
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + .003); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+    mod.connect(mg).connect(car.frequency); car.connect(g).connect(bus(at, pan, send));
+    car.start(at); mod.start(at); car.stop(at + dur + .05); mod.stop(at + dur + .05);
+  }
+  let noiseBuf = null;
+  function noise(at, dur, { type = 'bandpass', from = 500, to = 4000, q = 1.2, gain = .2, panFrom = 0, panTo = 0, send = 1 } = {}) {
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = bus(at, panFrom, send);
+    src.buffer = noiseBuf; src.loop = true; f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(from, at); f.frequency.exponentialRampToValueAtTime(to, at + dur);
+    if (p.pan) p.pan.linearRampToValueAtTime(panTo, at + dur);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + dur * .35); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+    src.connect(f).connect(g).connect(p); src.start(at); src.stop(at + dur + .05);
+  }
+  // goutte d'eau : sinus dont la hauteur remonte très vite
+  function drop(at, f0, f1, dur, gain, pan = 0) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + .004); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+    o.connect(g).connect(bus(at, pan, .8)); o.start(at); o.stop(at + dur + .03);
+  }
+  const play = (fn) => { const c = ready(); if (c) fn(c.currentTime + .005); };
+  const panOf = (i) => ((i ?? 2.5) / 5 - .5) * .9;          // la rubrique haute à gauche, la basse à droite
+
+  return {
+    get on() { return on; },
+    toggle() { on = !on; try { localStorage.setItem('cv-sfx', on ? 'on' : 'off'); } catch {} if (on) this.confirm(); },
+    unlock() { ready(); },
+    // déplacement : « tic » de verre + micro-clic, légèrement panoramiqué selon la rubrique
+    move: (i) => play((t) => {
+      const pan = panOf(i);
+      glass(2637, t, .11, { gain: .085, ratio: 2.76, index: 1.4, pan, send: .7 });
+      noise(t, .025, { type: 'highpass', from: 7000, to: 9000, gain: .05, panFrom: pan, panTo: pan, send: .2 });
+    }),
+    // survol dans les pages : « tic » de verre plus léger et plus aigu que celui du menu
+    hover: () => play((t) => {
+      glass(3136, t, .07, { gain: .045, ratio: 2.76, index: 1, send: .5 });
+    }),
+    // validation : accord cristallin (mi majeur aigu) qui monte + scintillement
+    confirm: () => play((t) => {
+      [1318.5, 1661.2, 1975.5, 2637].forEach((f, k) => glass(f, t + k * .035, .55, { gain: .085, ratio: 3.01, index: 1.8, pan: (k - 1.5) * .25 }));
+      glass(5274, t + .14, .35, { gain: .03, ratio: 2, index: .8, send: 1.4 });
+      noise(t, .32, { type: 'highpass', from: 4000, to: 11000, gain: .045, send: 1.2 });
+    }),
+    // retour : deux notes de verre qui descendent, plus douces
+    back: () => play((t) => {
+      glass(1975.5, t, .16, { gain: .08, ratio: 2.4, index: 1.2, pan: .2 });
+      glass(1318.5, t + .07, .3, { gain: .075, ratio: 2.4, index: 1.2, pan: -.2, slide: 1174.7 });
+    }),
+    // transition : souffle qui traverse l'écran de gauche à droite (dans le sens des lames)
+    whoosh: (dir = 1) => play((t) => {
+      noise(t, .5, { from: 300, to: 5200, q: 1.8, gain: .17, panFrom: -.8 * dir, panTo: .8 * dir, send: .9 });
+      noise(t + .05, .38, { type: 'highpass', from: 2500, to: 9000, q: .7, gain: .05, panFrom: -.6 * dir, panTo: .6 * dir, send: .6 });
+    }),
+    // flaque : goutte d'eau, nappe sourde, puis bulles qui remontent
+    splash: () => play((t) => {
+      drop(t, 420, 1500, .09, .16);
+      noise(t + .02, .42, { type: 'lowpass', from: 2400, to: 300, q: .6, gain: .2, send: 1.1 });
+      for (let k = 0; k < 6; k++) {
+        const a = t + .12 + k * .05 + Math.random() * .03;
+        drop(a, 500 + Math.random() * 350, 1300 + Math.random() * 900, .06, .05, (Math.random() - .5) * 1.2);
+      }
+    }),
+  };
+})();
+// le contexte audio ne peut démarrer qu'après un geste : on le prépare au 1er clic / touche
+addEventListener('pointerdown', () => sfx.unlock(), { once: true, capture: true });
+addEventListener('keydown', () => sfx.unlock(), { once: true, capture: true });
 
 /* ---------- 4. Sections (pages plein écran) ---------- */
 const SECTIONS = [
@@ -283,6 +406,10 @@ const SECTIONS = [
         <button class="opt" type="button" data-act="lang">
           <span class="opt__label">${esc(t({ fr: 'Langue', en: 'Language' }))}</span>
           <span class="opt__val"><span class="${state.lang === 'fr' ? 'on' : ''}">FR</span> / <span class="${state.lang === 'en' ? 'on' : ''}">EN</span></span>
+        </button>
+        <button class="opt" type="button" data-act="sfx">
+          <span class="opt__label">${esc(t({ fr: 'Effets sonores', en: 'Sound effects' }))}</span>
+          <span class="opt__val"><span class="${sfx.on ? 'on' : ''}">ON</span> / <span class="${sfx.on ? '' : 'on'}">OFF</span></span>
         </button>
       </div>`,
   },
@@ -478,6 +605,7 @@ function selectMenu(i, { focus = true } = {}) {
   if (i === state.menu) return;
   state.menu = i;
   btns.forEach((b, k) => { b.classList.toggle('is-active', k === i); b.tabIndex = k === i ? 0 : -1; });
+  if (state.view === 'menu') sfx.move(i);
 }
 
 function openPage(i) {
@@ -485,6 +613,8 @@ function openPage(i) {
   const origin = centerOf(menuList.querySelectorAll('.mitem')[i]);
   const kind = TRANSITION_OF[SECTIONS[i].id];
   state.menu = i; state.page = i;
+  sfx.confirm();
+  setTimeout(() => (kind === 'water' ? sfx.splash() : sfx.whoosh(1)), 60);
   transition(kind, 'in', origin, () => {
     renderPage();
     setView('page');
@@ -497,6 +627,8 @@ function openPage(i) {
 function closePage() {
   if (state.busy) return;
   const kind = TRANSITION_OF[SECTIONS[state.page].id];
+  sfx.back();
+  setTimeout(() => (kind === 'water' ? sfx.splash() : sfx.whoosh(-1)), 40);
   transition(kind, 'out', centerOf($('backBtn')), () => {
     setView('menu');
     renderMenu();
@@ -530,6 +662,21 @@ function toggleLang() {
 }
 
 /* ---------- 7. Événements ---------- */
+// SFX de survol dans les pages : un son par nouvel élément survolé (pas de rafale)
+const HOVER_SEL = '.tbl tbody tr, .chips li, .mini li, .links a, .opt, .feature, .page__back, .page__more';
+let hoverEl = null, hoverAt = 0;
+function hoverSfx(e) {
+  if (state.view !== 'page' || state.busy) return;
+  const el = e.target.closest?.(HOVER_SEL);
+  if (!el || el === hoverEl) return;
+  hoverEl = el;
+  const now = performance.now();
+  if (now - hoverAt > 55) { hoverAt = now; sfx.hover(); }
+}
+$('page').addEventListener('mouseover', hoverSfx);
+$('page').addEventListener('mouseleave', () => { hoverEl = null; });
+$('page').addEventListener('focusin', hoverSfx);          // navigation clavier dans les options
+
 menuList.addEventListener('mouseover', (e) => { const b = e.target.closest('.mitem'); if (b && state.view === 'menu') selectMenu(+b.dataset.i, { focus: false }); });
 menuList.addEventListener('focusin', (e) => { const b = e.target.closest('.mitem'); if (b) selectMenu(+b.dataset.i, { focus: false }); });
 menuList.addEventListener('click', (e) => { const b = e.target.closest('.mitem'); if (b && state.view === 'menu') openPage(+b.dataset.i); });
@@ -541,7 +688,13 @@ pageBody.addEventListener('click', (e) => {
   if (o.dataset.act === 'pdf') {                       // vrai lien : le navigateur télécharge lui-même
     if (!pdfUrl) { e.preventDefault(); toast(ui('pdfMissing')); } else toast(ui('pdfDl'));
   }
-  if (o.dataset.act === 'lang') toggleLang();
+  if (o.dataset.act === 'lang') { sfx.move(); toggleLang(); }
+  if (o.dataset.act === 'sfx') {
+    sfx.toggle();
+    const v = o.querySelector('.opt__val');
+    v.innerHTML = `<span class="${sfx.on ? 'on' : ''}">ON</span> / <span class="${sfx.on ? '' : 'on'}">OFF</span>`;
+    toast(sfx.on ? ui('sfxOn') : ui('sfxOff'));
+  }
 });
 
 addEventListener('keydown', (e) => {
