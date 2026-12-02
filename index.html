@@ -16,7 +16,7 @@
   <link rel="modulepreload" href="vendor/three.module.js" />
   <link rel="modulepreload" href="puddle.js" />
   <link rel="stylesheet" href="fonts/fonts.css?v=20261202212636" />
-  <link rel="stylesheet" href="style.css?v=20261202213419" />
+  <link rel="stylesheet" href="style.css?v=20261202221701" />
 </head>
 <!-- data-view : "intro" → "menu" ⇄ "page" -->
 <body data-view="intro" class="is-loading">
@@ -31,15 +31,9 @@
   <!-- voile : masque le décor 3D pendant la coupe caméra (transition panneau) -->
   <div class="veil" id="veil" aria-hidden="true"></div>
 
-  <!-- ===== Intro : nom + prénom seulement ===== -->
+  <!-- ===== Intro : survol de l'océan (sans texte) ===== -->
   <section class="intro" id="intro" aria-label="Introduction">
     <div class="intro__slash"></div>
-    <div class="intro__band"></div>
-    <h1 class="intro__name">
-      <span class="intro__first">MINH-PHUC</span>
-      <span class="intro__last">TRAN</span>
-    </h1>
-    <div class="intro__glint"></div>
   </section>
 
   <!-- ===== Menu principal ===== -->
@@ -105,11 +99,10 @@
   <aside class="hud" aria-hidden="true">
     <div class="hud__date" id="hudDate"></div>
     <div class="hud__time" id="hudTime"></div>
-    <div class="hud__moon" id="hudMoon"></div>
   </aside>
   <footer class="prompt" id="prompt"></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="script.js?v=20261202215416"></script>
+  <script type="module" src="script.js?v=20261202221753"></script>
 </body>
 </html>

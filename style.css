@@ -833,3 +833,38 @@ body.is-loading .intro::after { opacity: 1; animation: loadbar 1s linear infinit
 
 /* traits diagonaux de fond retirés */
 .fx-lines { display: none; }
+
+/* =========================================================
+   INTRO dans le décor : l'océan 3D est visible derrière le nom
+   1. le voile bleu nuit (écran de chargement) part en diagonale
+   2. la caméra survole l'océan et se relève vers la lune
+   3. trait cyan, bande translucide et nom arrivent par-dessus
+   ========================================================= */
+.intro { background: transparent; }
+.intro::before {                                   /* voile de chargement, puis balayage diagonal */
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  background: var(--navy);
+  animation: introVeil .9s var(--expo) .15s both;
+}
+@keyframes introVeil {
+  from { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  to   { clip-path: polygon(100% 0, 100% 0, 100% 100%, 130% 100%); }
+}
+.intro__slash, .intro__band, .intro__name, .intro__glint { z-index: 2; }
+.intro__name { z-index: 3; }
+/* légère vignette pour la lisibilité du nom sur la scène */
+.intro__band::before {
+  content: ""; position: absolute; inset: -60vh -20%; z-index: -1; pointer-events: none;
+  background: radial-gradient(50% 45% at 50% 50%, rgba(7,20,43,.55), transparent 75%);
+}
+/* bande semi-transparente : on voit l'océan à travers la trame */
+.intro__band { background: linear-gradient(180deg, rgba(14,42,92,.72), rgba(10,58,138,.62) 50%, rgba(14,42,92,.72)); }
+/* le nom arrive pendant la fin du survol de la caméra */
+.intro__slash { animation-delay: 1.55s; }
+.intro__band  { animation-delay: 1.8s; }
+.intro__first { --d: 2.05s; }
+.intro__last  { --d: 2.17s; }
+.intro__glint { animation-delay: 2.8s; }
+
+/* intro sans texte : seul le trait cyan passe pendant le survol */
+.intro__slash { animation-delay: 1.1s; }

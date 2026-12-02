@@ -14,7 +14,7 @@ const LINKS = {
   linkedin: 'https://www.linkedin.com/in/minh-phuc-tran-5ba4b7264/',
 };
 const CV_PDF = 'cv/CV-Minh-Phuc-Tran.pdf';   // déposez le PDF ici
-const INTRO_MS = 2600;                        // durée de l'intro avant le menu
+const INTRO_MS = 3600;                        // durée de l'intro (survol de l'océan) avant le menu
 
 /* ---------- 1. Textes d'interface (FR / EN) ---------- */
 const UI = {
@@ -561,16 +561,11 @@ addEventListener('keydown', (e) => {
   }
 });
 
-/* Horloge + phase de lune */
+/* Horloge */
 function tickHud() {
   const d = new Date(), loc = state.lang === 'en' ? 'en-GB' : 'fr-FR';
   $('hudDate').textContent = d.toLocaleDateString(loc, { weekday: 'short', day: '2-digit', month: '2-digit' }).toUpperCase();
   $('hudTime').textContent = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
-  const syn = 29.530588853, age = ((((d - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % syn) + syn) % syn;
-  const names = state.lang === 'en'
-    ? ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent']
-    : ['Nouvelle lune', 'Premier croissant', 'Premier quartier', 'Gibbeuse croissante', 'Pleine lune', 'Gibbeuse décroissante', 'Dernier quartier', 'Dernier croissant'];
-  $('hudMoon').textContent = names[Math.round(age / syn * 8) % 8];
 }
 
 /* ---------- 8. Lecteur de musique ----------
@@ -748,7 +743,7 @@ const music = (() => {
 const THREE_URL = './vendor/three.module.js';   // Three.js r170 auto-hébergé (licence MIT)
 const pointer = { x: 0, y: 0 };
 addEventListener('pointermove', (e) => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; }, { passive: true });
-const world = { setMode() {} };       // remplacé quand Three.js est chargé
+const world = { setMode() {}, playIntro() {} };   // remplacé quand Three.js est chargé
 // résolue quand le décor 3D a produit sa première image (ou s'il est indisponible)
 let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
 
@@ -912,28 +907,38 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
         return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
       float fbm(vec2 p){ float v = 0., a = .5; mat2 r = mat2(.8,.6,-.6,.8);
-        for (int k = 0; k < 6; k++){ v += a * noise(p); p = r * p * 2.02 + 3.1; a *= .5; } return v; }
+        for (int k = 0; k < 3; k++){ v += a * noise(p); p = r * p * 2.03 + 3.1; a *= .5; } return v; }
+      // forme du nuage : grandes masses arrondies (peu d'octaves) + léger détail sur les bords
+      float shape(vec2 p, vec2 w){ return fbm(p * .55 + w) * .88 + fbm(p * 1.9 - w * 1.4 + 7.3) * .14; }
       void main(){
         vec3 d = normalize(vP);
         if (d.y <= 0.0) discard;
-        // projection sur un « plafond » de nuages : perspective naturelle vers l'horizon
-        vec2 uv = d.xz / (d.y + .12) * 1.35;
-        vec2 wind = vec2(uTime * .010, uTime * .003);
-        float n = fbm(uv + wind) * .72 + fbm(uv * 2.6 - wind * 1.7 + 11.3) * .38;
-        float dens = smoothstep(.46, .80, n);
-        dens *= smoothstep(.0, .10, d.y) * (1. - smoothstep(.45, .85, d.y));   // bande de ciel
-        if (dens < .002) discard;
-        // éclairage : on compare la densité un peu plus loin, en direction de la lune
-        vec2 toMoon = normalize(uMoon.xz) * .09;
-        float nl = fbm(uv + wind + toMoon) * .72 + fbm((uv + toMoon) * 2.6 - wind * 1.7 + 11.3) * .38;
-        float lit = clamp((n - nl) * 5. + .35, 0., 1.);
-        float nearMoon = pow(max(dot(d, uMoon), 0.), 18.);
-        vec3 shadow = vec3(.035, .07, .16), light = vec3(.42, .60, .82);
-        vec3 col = mix(shadow, light, lit * (.45 + nearMoon * 1.3));
-        // liseré argenté sur les bords fins, surtout autour de la lune
-        float edge = smoothstep(.0, .35, dens) * (1. - smoothstep(.35, .9, dens));
-        col += vec3(.75, .9, 1.) * edge * (.10 + nearMoon * 1.4);
-        gl_FragColor = vec4(col, dens * .92);
+        vec2 uv = d.xz / (d.y + .12) * 1.35;              // « plafond » de nuages, perspective vers l'horizon
+        vec2 wind = vec2(uTime * .006, uTime * .002);
+        float n = shape(uv, wind);
+        float band = smoothstep(.0, .10, d.y) * (1. - smoothstep(.45, .85, d.y));
+        n *= mix(.85, 1., band);
+        if (n < .50) discard;
+        // --- style anime (cel-shading), dans la DA du site ---
+        vec2 toMoon = normalize(uMoon.xz) * .22;
+        float nl = shape(uv + toMoon, wind);
+        float lit = clamp((n - nl) * 3.2 + .45, 0., 1.);  // côté tourné vers la lune = éclairé
+        float nearMoon = pow(max(dot(d, uMoon), 0.), 10.);
+        lit = clamp(lit + nearMoon * .35, 0., 1.);
+        // 3 aplats nets : ombre bleu nuit, ton bleu électrique, lumière glace
+        vec3 cShadow = vec3(.04, .11, .27), cMid = vec3(.05, .38, .78), cLight = vec3(.78, .95, 1.);
+        vec3 col = lit < .42 ? cShadow : (lit < .70 ? cMid : cLight);
+        // trame de points (halftone) dans l'ombre, comme l'interface
+        vec2 g = mod(gl_FragCoord.xy, 7.) - 3.5;
+        float dots = 1. - smoothstep(1.1, 1.6, length(g));
+        if (lit < .42) col = mix(col, vec3(.0, .50, .88), dots * .30);
+        // contour : silhouette nette + fin liseré cyan à l'extérieur uniquement
+        float body = smoothstep(.560, .566, n);
+        float rim = smoothstep(.548, .553, n) - body;
+        col = mix(col, vec3(.16, .90, 1.), clamp(rim, 0., 1.));
+        float alpha = max(body * .97, rim * .95) * band;
+        if (alpha < .01) discard;
+        gl_FragColor = vec4(col, alpha);
       }`,
   });
   const cloudLayer = new THREE.Mesh(new THREE.SphereGeometry(120, 48, 24), cloudMat);
@@ -960,7 +965,7 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
     { pos: [16, -12, 16],  look: [-6, -9, -28] },   // Contact : trois-quarts depuis la droite
     { pos: [-6, -20, 10],  look: [6, -2, -20] },    // Autre : du fond, regard vers les rayons
   ].map((v) => ({ pos: new THREE.Vector3(...v.pos), look: new THREE.Vector3(...v.look) }));
-  let shot = SHOTS.above, speed = .035;
+  let shot = SHOTS.above, speed = .035, lookSpeed = .08;
   const base = shot.pos.clone(), look = shot.look.clone(), lookGoal = shot.look.clone(), want = new THREE.Vector3();
   const fogAbove = new THREE.Color(0x07142b), fogUnder = new THREE.Color(0x00315c), tmpC = new THREE.Color();
   function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -972,13 +977,17 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   renderer.compile(scene, camera);
 
   const clock = new THREE.Clock();
+  let lastT = 0;
+  // interpolation indépendante de la fréquence d'écran (même vitesse à 60 Hz et 120 Hz)
+  const ease = (s, dt) => 1 - Math.pow(1 - s, dt * 60);
   const loop = () => {
     const tt = clock.getElapsedTime();
+    const dt = Math.min(.1, tt - lastT); lastT = tt;
     oceanMat.uniforms.uTime.value = tt;
-    base.lerp(shot.pos, speed); lookGoal.lerp(shot.look, speed);
+    base.lerp(shot.pos, ease(speed, dt)); lookGoal.lerp(shot.look, ease(speed, dt));
     want.set(base.x + Math.sin(tt * .05) * 1.2 + pointer.x * 2, base.y + Math.sin(tt * .6) * .15 - pointer.y * 1.2, base.z + Math.cos(tt * .04) * .6);
-    camera.position.lerp(want, .08);
-    look.lerp(lookGoal, .08);
+    camera.position.lerp(want, ease(.08, dt));
+    look.lerp(lookGoal, ease(lookSpeed, dt));
     camera.lookAt(look);
 
     // 0 = hors de l'eau, 1 = immergé : brouillard, couleur, rayons, bulles
@@ -1016,12 +1025,24 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   //  l'objectif en boucle et l'écran clignotait entre ciel sombre et surface claire.)
   // Un léger recul + décalage garde un petit mouvement d'arrivée, loin de la surface.
   world.setMode = (m, i = 0) => {
-    shot = m === 'under' ? UNDER[i % UNDER.length] : SHOTS.above;
+    const next = m === 'under' ? UNDER[i % UNDER.length] : SHOTS.above;
+    // fin naturelle de l'intro : la caméra est déjà presque arrivée → on continue sans coupe
+    if (next === shot && camera.position.distanceTo(next.pos) < 8) { speed = .035; lookSpeed = .08; return; }
+    shot = next; lookSpeed = .08;
     const settle = m === 'under' ? [0, -1.2, 2.5] : [0, .8, 2.5];
     base.copy(shot.pos).add(new THREE.Vector3(...settle));
     camera.position.copy(base);
     look.copy(shot.look); lookGoal.copy(shot.look);
     speed = .06;
+  };
+  // INTRO : la caméra part haut au-dessus de l'océan, regard vers la mer,
+  // puis plonge vers l'horizon et se relève face à la lune (= cadrage du menu).
+  world.playIntro = () => {
+    shot = SHOTS.above;
+    base.set(-10, 30, 44); camera.position.copy(base);
+    look.set(4, -14, -50); lookGoal.copy(look);
+    speed = .016; lookSpeed = .03;
+    setTimeout(() => lookGoal.copy(SHOTS.above.look), 500);   // le regard se lève vers la lune
   };
   document.addEventListener('visibilitychange', apply);
   apply();
@@ -1042,6 +1063,7 @@ Promise.race([
   Promise.all([fontsReady, document.fonts.ready, worldReady]),
   new Promise((r) => setTimeout(r, 6000)),
 ]).then(() => requestAnimationFrame(() => {
+  world.playIntro();
   document.body.classList.remove('is-loading');
   introTimer = setTimeout(endIntro, INTRO_MS);
 }));
