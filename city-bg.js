@@ -7,8 +7,10 @@
  *
  * Couches (du fond vers l'avant) :
  *   1. Fond rouge : aplats diagonaux 2 tons, lames noires, trames de demi-teinte.
- *   2. Ville : sol en perspective (passages piétons), immeubles noirs fenêtrés,
- *      pylônes + câbles caténaires, viaduc avec rails et rame de métro animée.
+ *   2. Ville : plan de rues cohérent (avenue + une transversale, trottoirs, passages
+ *      piétons sur les 4 branches du carrefour), îlots de bâtiments typés (centre
+ *      commercial, grand magasin, supérette, boutiques, parking, bureaux, logements,
+ *      gare), pylônes + câbles caténaires, viaduc avec rails et rame de métro animée.
  *   3. Graphismes : éclaboussures d'encre, bandes diagonales, lignes de vitesse,
  *      étoiles acérées à 4/5 branches (animées).
  *   4. Avant-plan : petites particules (étoiles, éclats) à forte parallaxe.
@@ -44,8 +46,8 @@ const CAM_H = 5; // hauteur de l'œil
 // Rame de métro (sur le viaduc, côté gauche)
 const TR_XS = -12; // flanc visible de la rame
 const TR_XF = -15; // flanc opposé
-const TR_FLOOR = 2.8;
-const TR_ROOF = 5.9;
+const TR_FLOOR = 4.8; // posée sur le tablier du viaduc (dessus à 4,6)
+const TR_ROOF = 7.9;
 const CAR_LEN = 17;
 const CAR_GAP = 0.9;
 const CARS = 5;
@@ -69,6 +71,14 @@ function mulberry32(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** Hachage entier → [0, 1) : aléa stable par fenêtre, indépendant de l'ordre de dessin. */
+function hash01(a, b, c) {
+  let h = (a ^ Math.imul(b + 1, 0x27d4eb2d) ^ Math.imul(c + 7, 0x165667b1)) | 0;
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 function clamp01(v) {
@@ -538,12 +548,54 @@ export function createCityBackground({ mount, moon } = {}) {
 
   /* ---- Couche 2 : la ville (repère penché, perspective) ---------------- */
 
+  /* Plan des rues (unités monde ≈ mètres ; la caméra regarde vers +Z, X vers la droite) :
+     - l'avenue file vers le point de fuite : chaussée X ∈ [AV_L, AV_R], trottoirs jusqu'aux
+       alignements de façades BL_L / BL_R ; le viaduc du métro surplombe le trottoir gauche ;
+     - une seule rue transversale (le long de X) : trottoir proche Z ∈ [ZC0, ZC1], chaussée
+       [ZC1, ZC2], trottoir lointain [ZC2, ZC3]. Sa profondeur suit la caméra de la zone pour que
+       le carrefour reste dans le champ (vues plongeantes comprises) ;
+     - un passage piéton zébré sur chacune des 4 branches, juste avant le carrefour ;
+     - îlots : une rangée d'immeubles sur rue (rez-de-chaussée commerciaux face au trottoir),
+       une 2e rangée en cœur d'îlot ; les immeubles d'angle s'arrêtent à la rue transversale. */
+  const AV_L = -10;
+  const AV_R = 10;
+  const BL_L = -18;
+  const BL_R = 15.5;
+  const BACK_GAP = 31; // retrait de la 2e rangée (au-delà de la plus profonde des 1res)
+  const VD_Y0 = 4.0; // sous-face du tablier du viaduc
+  const VD_Y1 = 4.6; // dessus du tablier (niveau des rails)
+  let ZC0 = 26;
+  let ZC1 = 30;
+  let ZC2 = 38;
+  let ZC3 = 42;
+
+  /* Gabarits par type : longueur sur rue, hauteur, profondeur dans l'îlot (min, max). */
+  const BT = {
+    mall: { len: [26, 36], h: [9, 13], d: [22, 30] }, // centre commercial
+    dept: { len: [16, 22], h: [22, 34], d: [18, 26] }, // grand magasin
+    konbini: { len: [9, 12], h: [4.2, 5], d: [12, 16] }, // supérette
+    shops: { len: [12, 20], h: [6.5, 10], d: [10, 14] }, // petites boutiques
+    parking: { len: [16, 24], h: [11, 17], d: [20, 28] }, // parking à étages
+    office: { len: [14, 20], h: [40, 82], d: [14, 20] }, // tour de bureaux
+    resi: { len: [10, 16], h: [14, 32], d: [10, 16] }, // habitation
+    station: { len: [30, 38], h: [7, 9], d: [16, 22] }, // gare (toit à deux pans)
+  };
+  const FRONT_TYPES = ['mall', 'dept', 'konbini', 'shops', 'parking', 'office', 'resi'];
+  const BACK_TYPES = ['office', 'resi', 'parking'];
+
   function drawCityLayer(g, rnd) {
     g.save();
     // Horizon penché autour du point de fuite
     g.translate(VPX, H0);
     g.rotate(zone.tilt);
     g.translate(-VPX, -H0);
+
+    // Profondeur du carrefour : juste au-delà du bas du cadre pour cette caméra
+    const zVis = (F * Math.max(zone.camH, 0.1)) / Math.max(1, H + M - H0);
+    ZC0 = Math.round(Math.min(110, Math.max(26, zVis * 1.2 + 10)));
+    ZC1 = ZC0 + 4;
+    ZC2 = ZC1 + 8;
+    ZC3 = ZC2 + 4;
 
     /* Sol : aplat rouge foncé + trame noire grossissant vers le bas */
     g.fillStyle = RED_DARK;
@@ -557,41 +609,7 @@ export function createCityBackground({ mount, moon } = {}) {
     );
     g.globalAlpha = 1;
 
-    /* Marquages au sol : lignes de voies fuyantes */
-    g.fillStyle = BLACK;
-    g.beginPath();
-    const lanes = [-9, -3.2, 3.2, 9];
-    for (let i = 0; i < lanes.length; i++) flatQuad(g, 0, lanes[i] - 0.14, lanes[i] + 0.14, 4, 900);
-    g.fill();
-
-    /* Passage piéton droit */
-    g.fillStyle = WHITE;
-    g.globalAlpha = 0.9;
-    g.beginPath();
-    for (let X = -10.4; X < 10.4; X += 1.3) flatQuad(g, 0, X, X + 0.65, 13, 17.5);
-    g.fill();
-
-    /* Passage piéton diagonal (carrefour « en X ») */
-    g.beginPath();
-    const ux = 0.6;
-    const uz = 0.8; // direction du passage
-    const vx = -0.8;
-    const vz = 0.6; // direction des bandes
-    for (let i = 0; i < 14; i++) {
-      const bx = -3 + ux * i * 1.3;
-      const bz = 22 + uz * i * 1.3;
-      const ax0 = bx - vx * 2.4;
-      const az0 = bz - vz * 2.4;
-      const ax1 = bx + vx * 2.4;
-      const az1 = bz + vz * 2.4;
-      g.moveTo(pX(ax0, az0), pY(0, az0));
-      g.lineTo(pX(ax1, az1), pY(0, az1));
-      g.lineTo(pX(ax1 + ux * 0.65, az1 + uz * 0.65), pY(0, az1 + uz * 0.65));
-      g.lineTo(pX(ax0 + ux * 0.65, az0 + uz * 0.65), pY(0, az0 + uz * 0.65));
-      g.closePath();
-    }
-    g.fill();
-    g.globalAlpha = 1;
+    drawStreets(g);
 
     /* Ligne d'horizon */
     g.strokeStyle = BLACK;
@@ -601,58 +619,19 @@ export function createCityBackground({ mount, moon } = {}) {
     g.lineTo(6 * W, H0);
     g.stroke();
 
-    /* Immeubles : skyline lointaine + deux rives de la rue */
-    const boxes = [];
-    // Skyline au fond
-    for (let i = 0; i < 26; i++) {
-      const cx = -95 + rnd() * 190;
-      const wd = 6 + rnd() * 12;
-      boxes.push({
-        xa: cx - wd / 2,
-        xb: cx + wd / 2,
-        za: 320 + rnd() * 120,
-        zb: 0,
-        h: 12 + rnd() * 62,
-      });
-    }
-    // Rives gauche (-1) et droite (+1)
-    for (let side = -1; side <= 1; side += 2) {
-      let z = 9 + rnd() * 4;
-      while (z < 300) {
-        const depth = 6 + rnd() * 14;
-        const inner = side < 0 ? -(18 + rnd() * 5) : 15 + rnd() * 5;
-        const outer = inner + side * (8 + rnd() * 20);
-        boxes.push({
-          xa: Math.min(inner, outer),
-          xb: Math.max(inner, outer),
-          za: z,
-          zb: 0,
-          h: (8 + rnd() * 40) * (z < 80 ? 1 : 0.85),
-          depth,
-        });
-        z += depth + rnd() * 3.5;
-      }
-    }
-    for (let i = 0; i < boxes.length; i++) {
-      const b = boxes[i];
-      b.zb = b.za + (b.depth || 8 + rnd() * 10);
-      b.seed = Math.floor(rnd() * 1e9);
-    }
-    boxes.sort((a, b) => b.za - a.za); // du plus lointain au plus proche
+    /* Immeubles : plan d'îlots, peints du plus caché au plus proche */
+    const boxes = paintOrder(planCity(rnd));
     for (let i = 0; i < boxes.length; i++) drawBuilding(g, boxes[i]);
 
-    /* Pylônes électriques + câbles caténaires (rive droite) */
-    const pyl = [
-      { X: 11, Z: 20 },
-      { X: 11, Z: 46 },
-      { X: 11, Z: 95 },
-      { X: 11, Z: 190 },
-    ];
+    /* Pylônes électriques + câbles caténaires (trottoir droit, hors du carrefour) */
+    const pyl = [20, 46, 95, 190]
+      .map((z) => ({ X: 12.6, Z: z > ZC0 - 3 && z < ZC3 + 3 ? ZC3 + 5 : z }))
+      .sort((a, b) => a.Z - b.Z);
     const PH = 32;
     for (let i = pyl.length - 1; i >= 0; i--) drawPylon(g, pyl[i].X, pyl[i].Z, PH);
     drawPylonCables(g, pyl, PH);
 
-    /* Viaduc du métro (rive gauche) */
+    /* Viaduc du métro (au-dessus du trottoir gauche) */
     drawViaduct(g);
 
     /* Grands câbles tendus à travers le ciel (en coordonnées écran) */
@@ -671,26 +650,972 @@ export function createCityBackground({ mount, moon } = {}) {
     g.restore();
   }
 
-  /** Un immeuble : faces visibles noires + fenêtres blanches/rouges. */
-  function drawBuilding(g, b) {
-    const r = mulberry32(b.seed);
-    const sideX = b.xb < 0 ? b.xb : b.xa > 0 ? b.xa : null; // flanc tourné vers la rue
-    g.fillStyle = BLACK;
-    // Faces remplies séparément (évite les trous de la règle nonzero)
-    if (sideX !== null) {
-      g.beginPath();
-      sideQuad(g, sideX, 0, b.h, b.za, b.zb);
-      g.fill();
-    }
+  /** Chaussées, trottoirs, bordures, marquages et passages piétons. */
+  function drawStreets(g) {
+    const ZN = 4;
+    const ZF = 900;
+    const XF = 400;
+    // Trottoirs (rouge vif, un cran plus clair que les cœurs d'îlots) — union en un seul fill
+    g.fillStyle = RED;
+    g.globalAlpha = 0.75;
     g.beginPath();
-    frontQuad(g, b.za, b.xa, b.xb, 0, b.h);
+    flatQuad(g, 0, BL_L, BL_R, ZN, ZF);
+    flatQuad(g, 0, -XF, XF, ZC0, ZC3);
     g.fill();
-    if (b.h < zone.camH) {
+    // Asphalte
+    g.fillStyle = BLACK;
+    g.globalAlpha = 0.42;
+    g.beginPath();
+    flatQuad(g, 0, AV_L, AV_R, ZN, ZF);
+    flatQuad(g, 0, -XF, XF, ZC1, ZC2);
+    g.fill();
+
+    // Bordures de trottoir : arêtes blanches, interrompues par l'autre rue
+    const cw = 0.22;
+    g.fillStyle = WHITE;
+    g.globalAlpha = 0.7;
+    g.beginPath();
+    flatQuad(g, 0, AV_L - cw, AV_L, ZN, ZC1);
+    flatQuad(g, 0, AV_L - cw, AV_L, ZC2, ZF);
+    flatQuad(g, 0, AV_R, AV_R + cw, ZN, ZC1);
+    flatQuad(g, 0, AV_R, AV_R + cw, ZC2, ZF);
+    flatQuad(g, 0, -XF, AV_L, ZC1 - cw, ZC1);
+    flatQuad(g, 0, AV_R, XF, ZC1 - cw, ZC1);
+    flatQuad(g, 0, -XF, AV_L, ZC2, ZC2 + cw);
+    flatQuad(g, 0, AV_R, XF, ZC2, ZC2 + cw);
+    g.fill();
+
+    // Marquages de l'avenue : ils s'arrêtent aux lignes d'arrêt, avant les passages piétons
+    const zA = ZC0 - 2;
+    const zB = ZC3 + 2;
+    g.globalAlpha = 0.85;
+    g.beginPath();
+    for (let s = -1; s <= 1; s += 2) {
+      // double ligne axiale + lignes de rive
+      flatQuad(g, 0, s * 0.15 - (s < 0 ? 0.2 : 0), s * 0.15 + (s > 0 ? 0.2 : 0), ZN, zA);
+      flatQuad(g, 0, s * 0.15 - (s < 0 ? 0.2 : 0), s * 0.15 + (s > 0 ? 0.2 : 0), zB, ZF);
+      flatQuad(g, 0, s * 9.4 - 0.08, s * 9.4 + 0.08, ZN, zA);
+      flatQuad(g, 0, s * 9.4 - 0.08, s * 9.4 + 0.08, zB, ZF);
+      // tirets de voie
+      for (let z = ZN; z < zA; z += 6) flatQuad(g, 0, s * 5 - 0.08, s * 5 + 0.08, z, Math.min(z + 3, zA));
+      for (let z = zB; z < 220; z += 6) flatQuad(g, 0, s * 5 - 0.08, s * 5 + 0.08, z, z + 3);
+    }
+    // lignes d'arrêt (circulation à gauche : on aborde le carrefour par la voie de gauche)
+    flatQuad(g, 0, AV_L + 0.4, -0.5, ZC0 - 1.5, ZC0 - 0.9);
+    flatQuad(g, 0, 0.5, AV_R - 0.4, ZC3 + 0.9, ZC3 + 1.5);
+    // rue transversale : axe en tirets + lignes d'arrêt, hors passages piétons
+    const zm = (ZC1 + ZC2) / 2;
+    for (let x = BL_L - 1.2; x > -XF; x -= 6) flatQuad(g, 0, Math.max(x - 3, -XF), x, zm - 0.1, zm + 0.1);
+    for (let x = BL_R + 1.2; x < XF; x += 6) flatQuad(g, 0, x, Math.min(x + 3, XF), zm - 0.1, zm + 0.1);
+    flatQuad(g, 0, BL_L - 1.6, BL_L - 1.0, zm + 0.3, ZC2 - 0.4);
+    flatQuad(g, 0, BL_R + 1.0, BL_R + 1.6, ZC1 + 0.4, zm - 0.3);
+    g.fill();
+
+    // Passages piétons : un par branche du carrefour, bandes parallèles à la circulation
+    g.globalAlpha = 0.9;
+    g.beginPath();
+    for (let x = AV_L + 0.5; x + 0.55 <= AV_R - 0.4; x += 1.1) {
+      flatQuad(g, 0, x, x + 0.55, ZC0 + 0.4, ZC1 - 0.4); // branche proche de l'avenue
+      flatQuad(g, 0, x, x + 0.55, ZC2 + 0.4, ZC3 - 0.4); // branche lointaine
+    }
+    for (let z = ZC1 + 0.5; z + 0.5 <= ZC2 - 0.4; z += 1.0) {
+      flatQuad(g, 0, BL_L + 0.6, AV_L - 0.6, z, z + 0.5); // branche gauche de la transversale
+      flatQuad(g, 0, AV_R + 0.6, BL_R - 0.6, z, z + 0.5); // branche droite
+    }
+    g.fill();
+    g.globalAlpha = 1;
+  }
+
+  /** Découpe des îlots en parcelles typées (mélange propre à la graine de la zone). */
+  function planCity(rnd) {
+    const boxes = [];
+    const span = (a) => a[0] + rnd() * (a[1] - a[0]);
+    // Skyline lointaine, de part et d'autre de l'avenue (jamais sur la chaussée)
+    for (let i = 0; i < 26; i++) {
+      const wd = 6 + rnd() * 12;
+      const off = wd / 2 + rnd() * 85;
+      const cx = rnd() < 0.5 ? BL_L - off : BL_R + off;
+      const za = 320 + rnd() * 120;
+      boxes.push({
+        t: 'far',
+        xa: cx - wd / 2,
+        xb: cx + wd / 2,
+        za,
+        zb: za + 8 + rnd() * 10,
+        h: 12 + rnd() * 62,
+        seed: Math.floor(rnd() * 1e9),
+      });
+    }
+    // Mélange de la zone : poids tirés de la graine
+    const wF = FRONT_TYPES.map(() => 0.15 + rnd() * rnd() * 1.6);
+    const wB = BACK_TYPES.map(() => 0.3 + rnd());
+    const pick = (types, w) => {
+      let s = 0;
+      for (let i = 0; i < w.length; i++) s += w[i];
+      let x = rnd() * s;
+      for (let i = 0; i < w.length; i++) {
+        x -= w[i];
+        if (x <= 0) return types[i];
+      }
+      return types[types.length - 1];
+    };
+    // Parcelles d'angle « signature » : gare près du viaduc, centre commercial garanti
+    const farL = rnd() < 0.8 ? 'station' : 'mall';
+    const farR = rnd() < 0.55 ? 'mall' : 'dept';
+    const nearR = farL !== 'mall' && farR !== 'mall' ? 'mall' : rnd() < 0.6 ? 'konbini' : null;
+    const nearL = rnd() < 0.6 ? 'konbini' : 'shops';
+
+    function addLot(side, back, t, za, zb) {
+      const T = BT[t];
+      const d = span(T.d);
+      const inner = side < 0 ? BL_L - (back ? BACK_GAP : 0) : BL_R + (back ? BACK_GAP : 0);
+      boxes.push({
+        t,
+        side,
+        back,
+        xa: side < 0 ? inner - d : inner,
+        xb: side < 0 ? inner : inner + d,
+        za,
+        zb,
+        h: span(T.h) * (za > 140 ? 0.88 : 1),
+        seed: Math.floor(rnd() * 1e9),
+      });
+    }
+    function row(side, back, z0, z1, firstT, lastT) {
+      if (lastT) {
+        const L = Math.min(span(BT[lastT].len), z1 - z0);
+        if (L >= 6) {
+          addLot(side, back, lastT, z1 - L, z1); // l'immeuble d'angle s'arrête à la transversale
+          z1 -= L;
+        }
+      }
+      let z = z0;
+      let t = firstT;
+      while (z1 - z >= 4) {
+        if (!t) t = back ? pick(BACK_TYPES, wB) : pick(FRONT_TYPES, wF);
+        let len = span(BT[t].len);
+        if (z1 - z - len < 6) {
+          len = z1 - z; // dernière parcelle : jusqu'au bout de l'îlot
+          if (len < BT[t].len[0] * 0.6) t = back ? 'resi' : 'shops';
+        }
+        addLot(side, back, t, z, z + len);
+        z += len;
+        t = null;
+        if (z1 - z > 12 && rnd() < 0.22) z += 1.2 + rnd() * 1.4; // ruelle
+      }
+    }
+    const zNear = 7 + rnd() * 3;
+    row(-1, false, zNear, ZC0, null, nearL);
+    row(1, false, zNear + rnd() * 2, ZC0, null, nearR);
+    row(-1, false, ZC3, 290, farL, null);
+    row(1, false, ZC3, 290, farR, null);
+    row(-1, true, zNear + 2, ZC0, null, null);
+    row(1, true, zNear + 2, ZC0, null, null);
+    row(-1, true, ZC3, 230, null, null);
+    row(1, true, ZC3, 230, null, null);
+    return boxes;
+  }
+
+  /** a peut-il être peint avant b (a ne masque jamais b) ? Emprises au sol disjointes. */
+  function behind(a, b) {
+    if (a.za >= b.zb) return true;
+    if (b.za >= a.zb) return false;
+    if (a.xb <= b.xa) return zone.camX >= b.xa; // a à gauche, caméra du côté de b
+    if (b.xb <= a.xa) return zone.camX <= b.xb;
+    return false;
+  }
+
+  /** Ordre du peintre : tri topologique (repli sur la profondeur en cas de cycle). */
+  function paintOrder(list) {
+    const n = list.length;
+    const indeg = new Int32Array(n);
+    const adj = [];
+    for (let i = 0; i < n; i++) adj.push([]);
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        if (behind(list[i], list[j])) {
+          adj[i].push(j);
+          indeg[j]++;
+        } else if (behind(list[j], list[i])) {
+          adj[j].push(i);
+          indeg[i]++;
+        }
+      }
+    }
+    const done = new Uint8Array(n);
+    const out = [];
+    while (out.length < n) {
+      let best = -1;
+      for (let k = 0; k < n; k++) {
+        if (!done[k] && indeg[k] === 0 && (best < 0 || list[k].za > list[best].za)) best = k;
+      }
+      if (best < 0) {
+        for (let k = 0; k < n; k++) if (!done[k] && (best < 0 || list[k].za > list[best].za)) best = k;
+      }
+      done[best] = 1;
+      out.push(list[best]);
+      for (let k = 0; k < adj[best].length; k++) indeg[adj[best][k]]--;
+    }
+    return out;
+  }
+
+  /* --- Façades : repère local (u le long de la façade, v hauteur, o saillie vers la rue) --- */
+
+  function sideFace(b) {
+    const atB = b.xb <= zone.camX;
+    return { side: true, X: atB ? b.xb : b.xa, dir: atB ? 1 : -1, Z: 0, a: b.za, len: b.zb - b.za };
+  }
+  function frontFace(b) {
+    return { side: false, X: 0, dir: -1, Z: b.za, a: b.xa, len: b.xb - b.xa };
+  }
+  /** Rectangle dans le plan de la façade, décalé de o vers la rue. */
+  function fq(g, fc, u0, u1, v0, v1, o) {
+    if (fc.side) sideQuad(g, fc.X + fc.dir * o, v0, v1, fc.a + u0, fc.a + u1);
+    else frontQuad(g, fc.Z - o, fc.a + u0, fc.a + u1, v0, v1);
+  }
+  /** Point (u, v, o) de la façade : moveTo ou lineTo. */
+  function fpt(g, fc, u, v, o, move) {
+    const X = fc.side ? fc.X + fc.dir * o : fc.a + u;
+    const Z = fc.side ? fc.a + u : fc.Z - o;
+    if (move) g.moveTo(pX(X, Z), pY(v, Z));
+    else g.lineTo(pX(X, Z), pY(v, Z));
+  }
+  /** Pan incliné (auvent) : bord haut (vA, oA) → bord bas (vB, oB), entre u0 et u1. */
+  function fslant(g, fc, u0, u1, vA, oA, vB, oB) {
+    fpt(g, fc, u0, vA, oA, true);
+    fpt(g, fc, u1, vA, oA, false);
+    fpt(g, fc, u1, vB, oB, false);
+    fpt(g, fc, u0, vB, oB, false);
+    g.closePath();
+  }
+  /** Dalle horizontale à la hauteur v, de la façade jusqu'à la saillie o. */
+  function fslab(g, fc, u0, u1, v, o) {
+    fslant(g, fc, u0, u1, v, 0, v, o);
+  }
+  /** Lame perpendiculaire à la façade (enseigne drapeau, poteau…). */
+  function fblade(g, fc, u, v0, v1, o0, o1) {
+    fpt(g, fc, u, v0, o0, true);
+    fpt(g, fc, u, v0, o1, false);
+    fpt(g, fc, u, v1, o1, false);
+    fpt(g, fc, u, v1, o0, false);
+    g.closePath();
+  }
+  /** Remplit une liste plate [u0, u1, v0, v1, …] de rectangles de façade en un seul fill. */
+  function rects(g, fc, list, color, alpha, o = 0) {
+    if (!list.length) return;
+    g.fillStyle = color;
+    g.globalAlpha = alpha;
+    g.beginPath();
+    for (let i = 0; i < list.length; i += 4) fq(g, fc, list[i], list[i + 1], list[i + 2], list[i + 3], o);
+    g.fill();
+    g.globalAlpha = 1;
+  }
+  /** Trame de demi-teinte blanche découpée sur un rectangle de façade (bornée en nombre de points). */
+  function faceHalftone(g, fc, u0, u1, v0, v1, alpha) {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (let k = 0; k < 4; k++) {
+      const u = k === 1 || k === 2 ? u1 : u0;
+      const v = k < 2 ? v0 : v1;
+      const X = fc.side ? fc.X : fc.a + u;
+      const Z = fc.side ? fc.a + u : fc.Z;
+      const x = pX(X, Z);
+      const y = pY(v, Z);
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+    x0 = Math.max(x0, -M - W * 0.3);
+    x1 = Math.min(x1, W + M + W * 0.3);
+    y0 = Math.max(y0, -M - H * 0.3);
+    y1 = Math.min(y1, H + M + H * 0.3);
+    if (x1 - x0 < 8 || y1 - y0 < 8) return;
+    const step = Math.max(5, S * 0.011, Math.sqrt(((x1 - x0) * (y1 - y0)) / 2500));
+    g.save();
+    g.beginPath();
+    fq(g, fc, u0, u1, v0, v1, 0);
+    g.clip();
+    g.fillStyle = WHITE;
+    g.globalAlpha = alpha;
+    const yy = y1 - y0;
+    halftone(g, x0, y0, x1, y1, step, step * 0.34, (x, y) => 0.3 + 0.7 * ((y - y0) / yy));
+    g.restore();
+  }
+
+  /** Corps d'un bâtiment : faces visibles en aplat noir. */
+  function boxFaces(g, xa, xb, za, zb, y0, y1) {
+    g.fillStyle = BLACK;
+    g.beginPath();
+    frontQuad(g, za, xa, xb, y0, y1);
+    g.fill();
+    if (xb <= zone.camX || xa >= zone.camX) {
       g.beginPath();
-      flatQuad(g, b.h, b.xa, b.xb, b.za, b.zb);
+      sideQuad(g, xb <= zone.camX ? xb : xa, y0, y1, za, zb);
       g.fill();
     }
+    if (zone.camH > y1) {
+      g.beginPath();
+      flatQuad(g, y1, xa, xb, za, zb);
+      g.fill();
+    }
+  }
 
+  /** Un bâtiment typé : silhouette noire, puis détails blancs et rouges par type. */
+  function drawBuilding(g, b) {
+    // Hors cadre (vues plongeantes, côtés lointains) : rien à dessiner
+    if (pY(b.h + 15, b.za) > H + M + W * 0.3) return;
+    const mx = W * 0.3 + Math.abs(pY(b.h, b.zb) - H0) * 0.25 + M;
+    if (b.xb <= zone.camX && pX(b.xb, b.zb) < -mx) return;
+    if (b.xa >= zone.camX && pX(b.xa, b.zb) > W + mx) return;
+    if (b.t === 'far') {
+      drawFarBuilding(g, b);
+      return;
+    }
+    const r = mulberry32(b.seed);
+    const P = { a: r(), b: r(), c: r() };
+    const above = zone.camH > b.h;
+    const fs = b.xb <= zone.camX || b.xa >= zone.camX ? sideFace(b) : null;
+    const ff = frontFace(b);
+    const street = fs || ff;
+    const px = F / b.za; // pixels par mètre au nez du bâtiment
+    // Équipements de toit : avant le corps quand on est plus bas que le toit (le corps cache leur pied)
+    if (!above) roofItems(g, b, r, street, px);
+    if (b.t === 'station') stationBody(g, b, fs);
+    else boxFaces(g, b.xa, b.xb, b.za, b.zb, 0, b.h);
+    if (above) roofItems(g, b, r, street, px);
+    if (px < 0.35) return;
+    // Façade sur l'avenue (1re rangée) et pignon avant (sur rue s'il borde la transversale)
+    if (fs) paintFace(g, b, fs, px, 0, !b.back, P);
+    paintFace(g, b, ff, px, 1, b.za === ZC3, P);
+
+    // Arêtes fines et claires (définition « roman graphique »)
+    if (b.za < 140) {
+      g.strokeStyle = WHITE;
+      g.globalAlpha = 0.35;
+      g.lineWidth = 1;
+      g.beginPath();
+      if (fs) {
+        g.moveTo(pX(fs.X, b.za), pY(0, b.za));
+        g.lineTo(pX(fs.X, b.za), pY(b.h, b.za));
+        if (above) g.lineTo(pX(fs.X, b.zb), pY(b.h, b.zb));
+      }
+      if (above) {
+        g.moveTo(pX(b.xa, b.za), pY(b.h, b.za));
+        g.lineTo(pX(b.xb, b.za), pY(b.h, b.za));
+      }
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+  }
+
+  function paintFace(g, b, fc, px, salt, gf, P) {
+    switch (b.t) {
+      case 'mall':
+        paintMall(g, b, fc, px, salt, gf, P);
+        break;
+      case 'dept':
+        paintDept(g, b, fc, px, salt, gf, P);
+        break;
+      case 'konbini':
+        paintKonbini(g, b, fc, px, salt, gf);
+        break;
+      case 'shops':
+        paintShops(g, b, fc, px, salt, gf);
+        break;
+      case 'parking':
+        paintParking(g, b, fc, px, salt, gf);
+        break;
+      case 'office':
+        paintOffice(g, b, fc, px, salt, gf);
+        break;
+      case 'station':
+        paintStation(g, b, fc, px, P);
+        break;
+      default:
+        paintResi(g, b, fc, px, salt, gf, P);
+    }
+  }
+
+  /** Centre commercial : bandes vitrées, bandeau rouge, grande vitrine, auvent d'entrée. */
+  function paintMall(g, b, fc, px, salt, gf, P) {
+    const L = fc.len;
+    const h = b.h;
+    if (px >= 2) faceHalftone(g, fc, 0, L, 4.8, h - 0.3, 0.22);
+    const white = [];
+    const red = [];
+    let k = P.a < 0.5 ? 0 : 1;
+    for (let v = 5.3; v + 1.5 < h - 0.6; v += 2.8, k++) (k % 2 ? red : white).push(0.8, L - 0.8, v, v + 1.5);
+    rects(g, fc, white, WHITE, 0.6);
+    rects(g, fc, red, RED, 1);
+    if (px >= 1.5) {
+      const fins = [];
+      for (let u = 0.8; u <= L - 0.8; u += 3.3) fins.push(u - 0.15, u + 0.15, 5.1, h - 0.6);
+      rects(g, fc, fins, BLACK, 1);
+    }
+    rects(g, fc, [0, L, 3.9, 4.7], RED, 1); // bandeau
+    if (!gf) return;
+    rects(g, fc, [0.8, L - 0.8, 0.3, 3.6], WHITE, 0.88); // vitrine continue
+    const c = L * (0.3 + P.c * 0.4);
+    const mull = [];
+    if (px >= 2) for (let u = 0.8; u <= L - 0.8; u += 2.2) mull.push(u - 0.08, u + 0.08, 0.3, 3.6);
+    mull.push(c - 2.2, c + 2.2, 0.3, 2.7); // portes
+    rects(g, fc, mull, BLACK, 1);
+    rects(g, fc, [c - 0.75, c - 0.6, 0.3, 2.5, c + 0.6, c + 0.75, 0.3, 2.5], WHITE, 0.9);
+    // auvent d'entrée : dalle, chant blanc, deux poteaux
+    g.fillStyle = BLACK;
+    g.beginPath();
+    fslab(g, fc, c - 4.5, c + 4.5, 4.25, 3.2);
+    fq(g, fc, c - 4.3, c - 4.0, 0, 3.85, 3.0);
+    fq(g, fc, c + 4.0, c + 4.3, 0, 3.85, 3.0);
+    g.fill();
+    rects(g, fc, [c - 4.5, c + 4.5, 3.85, 4.25], WHITE, 0.95, 3.2);
+  }
+
+  /** Grand magasin : bandeaux d'étages, vitrines d'exposition, enseigne drapeau lumineuse. */
+  function paintDept(g, b, fc, px, salt, gf, P) {
+    const L = fc.len;
+    const h = b.h;
+    const bands = [];
+    for (let v = 5.2; v + 2.8 < h - 3.2; v += 4.4) bands.push(0.8, L - 0.8, v + 1.2, v + 2.8);
+    rects(g, fc, bands, WHITE, 0.5);
+    if (px >= 1.5) {
+      const piers = [];
+      for (let u = 0.8; u < L - 0.5; u += 3.2) piers.push(u - 0.25, u + 0.25, 5.2, h - 3.2);
+      rects(g, fc, piers, BLACK, 1);
+    }
+    rects(g, fc, [0, L, h - 3.0, h - 2.1], RED, 1);
+    if (!gf) return;
+    const disp = [];
+    for (let u = 0.8; u + 3.2 <= L - 0.8; u += 4.0) disp.push(u, u + 3.2, 0.5, 3.6);
+    rects(g, fc, disp, WHITE, 0.92);
+    rects(g, fc, [0, L, 3.9, 4.5], RED, 1);
+    const c = L * 0.5;
+    g.fillStyle = RED;
+    g.beginPath();
+    fslant(g, fc, c - 3, c + 3, 4.6, 0, 3.9, 1.6);
+    g.fill();
+    // Enseigne verticale sans lettres : lame rouge, blocs blancs abstraits, filet néon
+    if (px < 0.8) return;
+    const ub = P.a < 0.5 ? 1.4 : L - 1.4;
+    const s0 = 6;
+    const s1 = Math.min(h - 3.5, 22);
+    if (s1 - s0 < 4) return;
+    g.fillStyle = BLACK;
+    g.beginPath();
+    fblade(g, fc, ub, s0 - 0.35, s1 + 0.35, 0.3, 2.3);
+    g.fill();
+    g.fillStyle = RED;
+    g.beginPath();
+    fblade(g, fc, ub, s0, s1, 0.55, 2.05);
+    g.fill();
+    g.fillStyle = WHITE;
+    g.beginPath();
+    let i = 0;
+    for (let v = s0 + 0.4; v + 1.1 < s1; v += 1.7, i++) {
+      if (hash01(b.seed, i, 5) < 0.55) fblade(g, fc, ub, v, v + 1.1, 0.85, 1.75);
+      else {
+        fpt(g, fc, ub, v, 1.3, true);
+        fpt(g, fc, ub, v + 0.55, 1.85, false);
+        fpt(g, fc, ub, v + 1.1, 1.3, false);
+        fpt(g, fc, ub, v + 0.55, 0.75, false);
+        g.closePath();
+      }
+    }
+    g.fill();
+    g.strokeStyle = WHITE;
+    g.globalAlpha = 0.9;
+    g.lineWidth = Math.max(0.8, Math.min(2, px * 0.06));
+    g.beginPath();
+    fblade(g, fc, ub, s0 - 0.15, s1 + 0.15, 0.42, 2.18);
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+
+  /** Supérette : vitrine très éclairée, bandeau rouge, halo sur le trottoir, panneau sur poteau. */
+  function paintKonbini(g, b, fc, px, salt, gf) {
+    const L = fc.len;
+    if (!gf) {
+      rects(g, fc, [L * 0.2, L * 0.45, 1.2, 2.4, L * 0.6, L * 0.85, 1.2, 2.4], WHITE, 0.5);
+      return;
+    }
+    g.fillStyle = WHITE;
+    g.globalAlpha = 0.16;
+    g.beginPath();
+    fpt(g, fc, 0, 0.02, 0, true);
+    fpt(g, fc, L, 0.02, 0, false);
+    fpt(g, fc, L - 0.6, 0.02, 3.2, false);
+    fpt(g, fc, 0.6, 0.02, 3.2, false);
+    g.closePath();
+    g.fill();
+    rects(g, fc, [0.5, L - 0.5, 0.25, 2.9], WHITE, 0.97);
+    const d = L * 0.68;
+    const m = [d, d + 0.14, 0.25, 2.5, d + 1.8, d + 1.94, 0.25, 2.5, d, d + 1.94, 2.4, 2.52];
+    if (px >= 2) for (let u = 2.0; u < L - 0.6; u += 1.8) if (u < d - 0.3 || u > d + 2.2) m.push(u - 0.06, u + 0.06, 0.25, 2.9);
+    rects(g, fc, m, BLACK, 1);
+    rects(g, fc, [0, L, 3.0, 3.95], RED, 1);
+    rects(g, fc, [0, L, 3.18, 3.32], WHITE, 0.95);
+    // panneau lumineux sur poteau, au coin
+    const up = L - 0.4;
+    g.fillStyle = BLACK;
+    g.beginPath();
+    fblade(g, fc, up, 0, 4.4, 1.5, 1.68);
+    g.fill();
+    g.fillStyle = WHITE;
+    g.beginPath();
+    fblade(g, fc, up, 3.3, 4.8, 0.9, 2.3);
+    g.fill();
+    g.fillStyle = RED;
+    g.beginPath();
+    fblade(g, fc, up, 3.85, 4.25, 0.9, 2.3);
+    g.fill();
+  }
+
+  /** Une boutique : vitrine, store rayé incliné, lambrequin, petit néon vertical. */
+  function shopUnit(g, fc, u0, u1, px, seed, i, hMax) {
+    const k = hash01(seed, i, 3);
+    rects(g, fc, [u0 + 0.35, u1 - 0.35, 0.35, 2.55], k < 0.25 ? RED : WHITE, k < 0.25 ? 0.95 : 0.8);
+    const a0 = u0 + 0.15;
+    const a1 = u1 - 0.15;
+    const base = k < 0.5 ? WHITE : RED;
+    g.fillStyle = base;
+    g.beginPath();
+    fslant(g, fc, a0, a1, 3.1, 0, 2.5, 1.5);
+    g.fill();
+    if (px >= 3) {
+      g.fillStyle = base === WHITE ? RED : WHITE;
+      g.beginPath();
+      for (let u = a0 + 0.3; u < a1 - 0.1; u += 0.9) fslant(g, fc, u, Math.min(u + 0.45, a1), 3.1, 0, 2.5, 1.5);
+      g.fill();
+    }
+    rects(g, fc, [a0, a1, 2.2, 2.5], BLACK, 1, 1.5);
+    if (hash01(seed, i, 7) < 0.45 && hMax > 6 && px >= 1.5) {
+      const top = Math.min(hMax - 0.4, 7);
+      g.fillStyle = BLACK;
+      g.beginPath();
+      fblade(g, fc, u0 + 0.4, 3.4, top, 0.2, 1.1);
+      g.fill();
+      g.fillStyle = hash01(seed, i, 8) < 0.5 ? WHITE : RED;
+      g.beginPath();
+      fblade(g, fc, u0 + 0.4, 3.6, top - 0.2, 0.38, 0.92);
+      g.fill();
+    }
+  }
+
+  /** Rangée de petites boutiques : un store par boutique, logements à l'étage. */
+  function paintShops(g, b, fc, px, salt, gf) {
+    const L = fc.len;
+    const n = Math.max(1, Math.round(L / 5.2));
+    const w = L / n;
+    const wins = [];
+    const reds = [];
+    let row = 0;
+    for (let v = 3.9; v + 2 < b.h - 0.4; v += 2.9, row++) {
+      for (let i = 0; i < n; i++) {
+        const k = hash01(b.seed + salt, row, i);
+        if (k < 0.75) (k < 0.2 ? reds : wins).push(i * w + w * 0.25, i * w + w * 0.75, v + 0.5, v + 1.8);
+      }
+    }
+    rects(g, fc, wins, WHITE, 0.8);
+    rects(g, fc, reds, RED, 1);
+    if (!gf) return;
+    for (let i = 0; i < n; i++) shopUnit(g, fc, i * w, (i + 1) * w, px, b.seed + salt * 31, i, b.h);
+  }
+
+  /** Parking à étages : dalles blanches, poteaux rouges, ouvertures noires, feux arrière. */
+  function paintParking(g, b, fc, px, salt, gf) {
+    const L = fc.len;
+    const fh = 3.0;
+    const slabs = [];
+    const cols = [];
+    const tails = [];
+    let lvl = 0;
+    for (let v = fh; v < b.h - 1.2; v += fh, lvl++) {
+      slabs.push(0, L, v - 0.25, v + 0.45);
+      if (px >= 2) {
+        for (let u = 1.5; u < L - 1.5; u += 2.6) {
+          if (hash01(b.seed + salt, lvl, Math.floor(u)) < 0.35) tails.push(u - 0.6, u - 0.35, v + 0.9, v + 1.15, u + 0.35, u + 0.6, v + 0.9, v + 1.15);
+        }
+      }
+    }
+    slabs.push(0, L, b.h - 0.9, b.h);
+    for (let u = 3; u < L - 1; u += 6) cols.push(u - 0.2, u + 0.2, 0, b.h - 0.9);
+    rects(g, fc, cols, RED, 0.9);
+    rects(g, fc, slabs, WHITE, 0.78);
+    rects(g, fc, tails, RED, 1);
+    if (gf && px >= 1.5) {
+      // entrée : barrière à bandes rouges et blanches
+      const c = L * 0.25;
+      rects(g, fc, [c, c + 3.2, 1.0, 1.18], WHITE, 0.95);
+      rects(g, fc, [c + 0.4, c + 0.9, 1.0, 1.18, c + 1.4, c + 1.9, 1.0, 1.18, c + 2.4, c + 2.9, 1.0, 1.18], RED, 1);
+    }
+  }
+
+  /** Tour de bureaux : mur-rideau en grille régulière, couronne rouge, hall vitré. */
+  function paintOffice(g, b, fc, px, salt, gf) {
+    const L = fc.len;
+    const top = b.h - 2.4;
+    const v0 = 4.2;
+    if (px < 1.2) {
+      const strips = [];
+      for (let u = 1.2; u < L - 1.2; u += 2.4) strips.push(u, u + 0.9, v0, top);
+      rects(g, fc, strips, WHITE, 0.22);
+      return;
+    }
+    rects(g, fc, [0.6, L - 0.6, v0, top], WHITE, 0.13);
+    const fh = 3.6;
+    const cw = 2.2;
+    const nc = Math.max(1, Math.floor((L - 1.2) / cw));
+    const u0 = (L - nc * cw) / 2;
+    const lit = [];
+    const red = [];
+    const mull = [];
+    let row = 0;
+    for (let v = v0; v + fh <= top + 0.01; v += fh, row++) {
+      mull.push(0.6, L - 0.6, v + fh - 0.9, v + fh);
+      for (let c = 0; c < nc; c++) {
+        const k = hash01(b.seed + salt, row, c);
+        if (k < 0.3) (k < 0.045 ? red : lit).push(u0 + c * cw + 0.25, u0 + (c + 1) * cw - 0.25, v + 0.35, v + fh - 1.05);
+      }
+    }
+    if (px >= 2) for (let c = 0; c <= nc; c++) mull.push(u0 + c * cw - 0.12, u0 + c * cw + 0.12, v0, top);
+    rects(g, fc, mull, BLACK, 1);
+    rects(g, fc, lit, WHITE, 0.85);
+    rects(g, fc, red, RED, 1);
+    rects(g, fc, [0, L, b.h - 2.0, b.h - 1.5], RED, 1);
+    if (!gf) return;
+    rects(g, fc, [1, L - 1, 0.4, 3.2], WHITE, 0.7);
+    if (px >= 2) {
+      const m = [];
+      for (let u = 1; u <= L - 1; u += 1.8) m.push(u - 0.07, u + 0.07, 0.4, 3.2);
+      rects(g, fc, m, BLACK, 1);
+    }
+    g.fillStyle = BLACK;
+    g.beginPath();
+    fslab(g, fc, L * 0.3, L * 0.7, 3.6, 1.8);
+    g.fill();
+    rects(g, fc, [L * 0.3, L * 0.7, 3.4, 3.6], WHITE, 0.9, 1.8);
+  }
+
+  /** Immeuble d'habitation : petites fenêtres irrégulières, balcons filants, porche. */
+  function paintResi(g, b, fc, px, salt, gf, P) {
+    const L = fc.len;
+    const fh = 3.0;
+    const v0 = 3.4;
+    const wins = [];
+    const reds = [];
+    let row = 0;
+    for (let v = v0; v + fh <= b.h - 0.6; v += fh, row++) {
+      const n = 2 + Math.floor(hash01(b.seed + salt, row, 99) * 3);
+      for (let i = 0; i < n; i++) {
+        const k = hash01(b.seed + salt, row, i);
+        const w = 0.7 + hash01(b.seed, row + 50, i + salt) * 1.3;
+        const c = ((i + 0.5) / n) * L + (k - 0.5);
+        const ua = Math.max(0.4, c - w / 2);
+        const ub = Math.min(L - 0.4, c + w / 2);
+        if (ub - ua < 0.4 || k >= 0.5) continue;
+        const hw = 1.0 + hash01(b.seed + 7, row, i) * 0.7;
+        (k < 0.12 ? reds : wins).push(ua, ub, v + 0.5, v + 0.5 + hw);
+      }
+    }
+    rects(g, fc, wins, WHITE, 0.85);
+    rects(g, fc, reds, RED, 1);
+    if (P.b < 0.75 && px >= 1.5) {
+      const rail = [];
+      const line = [];
+      for (let v = v0; v + fh <= b.h - 0.6; v += fh) {
+        rail.push(0.5, L - 0.5, v, v + 1.05);
+        line.push(0.5, L - 0.5, v + 1.05, v + 1.17);
+      }
+      rects(g, fc, rail, BLACK, 1, 1.1);
+      rects(g, fc, line, WHITE, 0.8, 1.1);
+    }
+    if (!gf) return;
+    if (P.c < 0.45 && L >= 8) {
+      shopUnit(g, fc, 0.5, L * 0.55, px, b.seed + salt, 0, 3.2);
+      rects(g, fc, [L * 0.7, L * 0.7 + 1.5, 0.2, 2.4], WHITE, 0.75);
+    } else {
+      rects(g, fc, [L * 0.3, L * 0.3 + 1.6, 0.2, 2.4], WHITE, 0.75);
+      g.fillStyle = BLACK;
+      g.beginPath();
+      fslab(g, fc, L * 0.3 - 0.6, L * 0.3 + 2.2, 2.8, 1.2);
+      g.fill();
+    }
+  }
+
+  /** Gare : pignon, toit à deux pans (faîtage le long de la rue), passerelle vers le viaduc. */
+  function stationBody(g, b, fs) {
+    const xr = (b.xa + b.xb) / 2;
+    const yr = b.h + 4.5;
+    g.fillStyle = BLACK;
+    g.beginPath();
+    g.moveTo(pX(b.xa, b.za), pY(0, b.za));
+    g.lineTo(pX(b.xb, b.za), pY(0, b.za));
+    g.lineTo(pX(b.xb, b.za), pY(b.h, b.za));
+    g.lineTo(pX(xr, b.za), pY(yr, b.za));
+    g.lineTo(pX(b.xa, b.za), pY(b.h, b.za));
+    g.closePath();
+    g.fill();
+    if (fs) {
+      g.beginPath();
+      sideQuad(g, fs.X, 0, b.h, b.za, b.zb);
+      g.fill();
+    }
+    const xi = b.side < 0 ? b.xb : b.xa; // égout côté rue
+    const xo = b.side < 0 ? b.xa : b.xb;
+    const slope = (xe) => {
+      g.beginPath();
+      g.moveTo(pX(xe, b.za), pY(b.h, b.za));
+      g.lineTo(pX(xe, b.zb), pY(b.h, b.zb));
+      g.lineTo(pX(xr, b.zb), pY(yr, b.zb));
+      g.lineTo(pX(xr, b.za), pY(yr, b.za));
+      g.closePath();
+      g.fill();
+    };
+    slope(xo);
+    slope(xi);
+    // Versant côté rue tourné vers la caméra : joints de couverture blancs
+    const nx = b.side < 0 ? 4.5 : -4.5;
+    const ny = Math.abs(xi - xr);
+    if (nx * (zone.camX - xi) + ny * (zone.camH - b.h) > 0 && F / b.za > 1.5) {
+      g.strokeStyle = WHITE;
+      g.globalAlpha = 0.3;
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let z = b.za + 1.5; z < b.zb - 0.5; z += 2.5) {
+        g.moveTo(pX(xi, z), pY(b.h, z));
+        g.lineTo(pX(xr, z), pY(yr, z));
+      }
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+  }
+
+  function paintStation(g, b, fc, px, P) {
+    if (!fc.side) {
+      // Pignon : horloge sans chiffres + bandeau de fenêtres hautes
+      const cx = (b.xa + b.xb) / 2;
+      const cy = b.h + 1.7;
+      const rr = 1.2;
+      rects(g, fc, [1.2, fc.len - 1.2, b.h - 2.6, b.h - 1.4], WHITE, 0.55);
+      g.fillStyle = WHITE;
+      g.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * TAU;
+        const x = pX(cx + Math.cos(a) * rr, b.za);
+        const y = pY(cy + Math.sin(a) * rr, b.za);
+        if (i) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      }
+      g.closePath();
+      g.fill();
+      g.strokeStyle = BLACK;
+      g.lineWidth = Math.max(1, px * 0.12);
+      g.beginPath();
+      g.moveTo(pX(cx, b.za), pY(cy, b.za));
+      g.lineTo(pX(cx, b.za), pY(cy + rr * 0.8, b.za));
+      g.moveTo(pX(cx, b.za), pY(cy, b.za));
+      g.lineTo(pX(cx + rr * 0.55, b.za), pY(cy - rr * 0.3, b.za));
+      g.stroke();
+      return;
+    }
+    const L = fc.len;
+    const c = L * (0.35 + P.c * 0.3);
+    const hw = 4.5;
+    rects(g, fc, [c - hw, c + hw, 0.3, b.h - 1.0], WHITE, 0.82); // hall vitré
+    const m = [];
+    if (px >= 1.5) {
+      for (let u = c - hw; u <= c + hw + 0.01; u += 1.5) m.push(u - 0.07, u + 0.07, 0.3, b.h - 1.0);
+      for (let v = 2.8; v < b.h - 1.2; v += 2.4) m.push(c - hw, c + hw, v - 0.07, v + 0.07);
+    }
+    rects(g, fc, m, BLACK, 1);
+    const hi = [];
+    for (let u = 1; u + 1.2 < L - 1; u += 2.4) if (u + 1.2 < c - hw - 0.3 || u > c + hw + 0.3) hi.push(u, u + 1.2, b.h - 3.0, b.h - 1.6);
+    rects(g, fc, hi, WHITE, 0.5);
+    // marquise le long de la façade
+    g.fillStyle = BLACK;
+    g.beginPath();
+    fslab(g, fc, 1, L - 1, 3.4, 2.6);
+    g.fill();
+    rects(g, fc, [1, L - 1, 3.1, 3.4], WHITE, 0.9, 2.6);
+    // passerelle vers le quai du viaduc (gare côté viaduc uniquement)
+    if (b.side < 0 && b.xb <= zone.camX) {
+      const z0 = b.za + c - 2;
+      const z1 = b.za + c + 2;
+      const xA = b.xb;
+      const xB = -16;
+      const y0 = VD_Y0;
+      const y1 = 7.2;
+      g.fillStyle = BLACK;
+      g.beginPath();
+      frontQuad(g, z0, xA, xB, y0, y1);
+      g.fill();
+      g.beginPath();
+      sideQuad(g, xB, y0, y1, z0, z1);
+      g.fill();
+      g.beginPath();
+      flatQuad(g, zone.camH > y1 ? y1 : y0, xA, xB, z0, z1);
+      g.fill();
+      g.fillStyle = WHITE;
+      g.globalAlpha = 0.7;
+      g.beginPath();
+      frontQuad(g, z0, xA + 0.2, xB - 0.2, 5.4, 6.4);
+      sideQuad(g, xB, 5.4, 6.4, z0 + 0.3, z1 - 0.3);
+      g.fill();
+      g.globalAlpha = 1;
+    }
+  }
+
+  /** Équipements de toit selon le type (cadre publicitaire, local technique, château d'eau…). */
+  function roofItems(g, b, r, fc, px) {
+    const t = b.t;
+    const cx = (b.xa + b.xb) / 2;
+    const zm = (b.za + b.zb) / 2;
+    if (t === 'mall') {
+      billboard(g, b, fc, r);
+      if (r() < 0.7) boxFaces(g, cx - 3, cx + 2, zm, zm + 4, b.h, b.h + 2);
+    } else if (t === 'office') {
+      const tw = (b.xb - b.xa) * 0.5;
+      const z0 = b.za + (b.zb - b.za) * 0.3;
+      const z1 = z0 + (b.zb - b.za) * 0.4;
+      boxFaces(g, cx - tw / 2, cx + tw / 2, z0, z1, b.h, b.h + 3.5);
+      const ax = cx + tw * 0.25;
+      const az = (z0 + z1) / 2;
+      const ah = b.h + 3.5 + 6 + r() * 8;
+      g.strokeStyle = BLACK;
+      g.lineWidth = Math.max(0.8, (F * 0.25) / az);
+      g.beginPath();
+      g.moveTo(pX(ax, az), pY(b.h + 3.5, az));
+      g.lineTo(pX(ax, az), pY(ah, az));
+      g.stroke();
+      g.fillStyle = RED;
+      g.beginPath();
+      frontQuad(g, az, ax - 0.4, ax + 0.4, ah - 1, ah + 0.2);
+      g.fill();
+    } else if (t === 'resi' || t === 'parking') {
+      if (r() < 0.4) waterTower(g, b.xa + (b.xb - b.xa) * (0.25 + r() * 0.5), b.za + 1 + r() * 3, b.h);
+      else if (t === 'resi') boxFaces(g, cx - 1.5, cx + 1.5, zm - 1.5, zm + 1.5, b.h, b.h + 2.6);
+      if (t === 'parking') {
+        // lampadaires du dernier niveau
+        g.strokeStyle = BLACK;
+        g.lineWidth = Math.max(0.8, (F * 0.15) / b.za);
+        g.beginPath();
+        for (let u = 4; u < fc.len - 2; u += 8) {
+          fpt(g, fc, u, b.h, -1, true);
+          fpt(g, fc, u, b.h + 4, -1, false);
+        }
+        g.stroke();
+        g.fillStyle = WHITE;
+        g.beginPath();
+        for (let u = 4; u < fc.len - 2; u += 8) fq(g, fc, u - 0.4, u + 0.4, b.h + 3.7, b.h + 4.1, -1);
+        g.fill();
+      }
+    } else if (t === 'dept') {
+      boxFaces(g, cx - 4, cx + 4, b.za + 3, b.za + 9, b.h, b.h + 3);
+    } else if (t === 'konbini' || t === 'shops') {
+      const n = 1 + Math.floor(r() * 2);
+      for (let i = 0; i < n; i++) {
+        const x = b.xa + 1 + r() * (b.xb - b.xa - 3);
+        const z = b.za + 1 + r() * Math.max(0.5, b.zb - b.za - 3);
+        boxFaces(g, x, x + 1.4, z, z + 1.2, b.h, b.h + 1.1);
+      }
+    }
+  }
+
+  /** Cadre publicitaire sur le toit, parallèle à la façade : aplat blanc ou rouge, formes abstraites. */
+  function billboard(g, b, fc, r) {
+    const L = fc.len;
+    const bw = Math.min(L * 0.6, 9 + r() * 6);
+    const bh = 4.5 + r() * 2.5;
+    const u0 = (L - bw) * (0.15 + r() * 0.7);
+    const u1 = u0 + bw;
+    const o = -(1.5 + r());
+    const v0 = b.h + 1.6;
+    const v1 = v0 + bh;
+    const red = r() < 0.5;
+    const cu = u0 + bw * (0.25 + r() * 0.15);
+    const tri = r() < 0.5;
+    g.fillStyle = BLACK;
+    g.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const u = u0 + 0.6 + ((bw - 1.2) * i) / 2;
+      fq(g, fc, u - 0.18, u + 0.18, b.h, v0, o);
+    }
+    fq(g, fc, u0 - 0.3, u1 + 0.3, v0 - 0.35, v1 + 0.35, o);
+    g.fill();
+    g.fillStyle = red ? RED : WHITE;
+    g.beginPath();
+    fq(g, fc, u0, u1, v0, v1, o);
+    g.fill();
+    // disque (couleur opposée) + triangle noir ou bandes obliques
+    const rad = bh * 0.32;
+    const cv = v0 + bh * 0.5;
+    g.fillStyle = red ? WHITE : RED;
+    g.beginPath();
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * TAU;
+      fpt(g, fc, cu + Math.cos(a) * rad, cv + Math.sin(a) * rad, o, i === 0);
+    }
+    g.closePath();
+    g.fill();
+    g.fillStyle = BLACK;
+    g.beginPath();
+    if (tri) {
+      fpt(g, fc, u0 + bw * 0.55, v0, o, true);
+      fpt(g, fc, u1, v0, o, false);
+      fpt(g, fc, u1, v1, o, false);
+      g.closePath();
+    } else {
+      for (let i = 0; i < 3; i++) {
+        const ua = u0 + bw * (0.55 + i * 0.13);
+        fpt(g, fc, ua, v0, o, true);
+        fpt(g, fc, ua + bw * 0.06, v0, o, false);
+        fpt(g, fc, Math.min(u1, ua + bw * 0.06 + bh * 0.5), v1, o, false);
+        fpt(g, fc, Math.min(u1, ua + bh * 0.5), v1, o, false);
+        g.closePath();
+      }
+    }
+    g.fill();
+  }
+
+  /** Château d'eau : pieds en treillis, cuve, toit pointu (plan face caméra). */
+  function waterTower(g, cx, zz, y) {
+    g.strokeStyle = BLACK;
+    g.lineWidth = Math.max(0.8, (F * 0.18) / zz);
+    g.beginPath();
+    g.moveTo(pX(cx - 1.3, zz), pY(y, zz));
+    g.lineTo(pX(cx - 1.0, zz), pY(y + 3, zz));
+    g.moveTo(pX(cx + 1.3, zz), pY(y, zz));
+    g.lineTo(pX(cx + 1.0, zz), pY(y + 3, zz));
+    g.moveTo(pX(cx - 1.2, zz), pY(y + 0.4, zz));
+    g.lineTo(pX(cx + 1.05, zz), pY(y + 2.8, zz));
+    g.moveTo(pX(cx + 1.2, zz), pY(y + 0.4, zz));
+    g.lineTo(pX(cx - 1.05, zz), pY(y + 2.8, zz));
+    g.stroke();
+    g.fillStyle = BLACK;
+    g.beginPath();
+    g.moveTo(pX(cx - 1.4, zz), pY(y + 3, zz));
+    g.lineTo(pX(cx + 1.4, zz), pY(y + 3, zz));
+    g.lineTo(pX(cx + 1.4, zz), pY(y + 5.6, zz));
+    g.lineTo(pX(cx, zz), pY(y + 7, zz));
+    g.lineTo(pX(cx - 1.4, zz), pY(y + 5.6, zz));
+    g.closePath();
+    g.fill();
+    g.fillStyle = WHITE;
+    g.globalAlpha = 0.6;
+    g.beginPath();
+    frontQuad(g, zz - 0.01, cx - 1.4, cx + 1.4, y + 4.1, y + 4.3);
+    g.fill();
+    g.globalAlpha = 1;
+  }
+
+  /** Immeuble lointain de la skyline : silhouette + fenêtres éparses. */
+  function drawFarBuilding(g, b) {
+    const r = mulberry32(b.seed);
+    const sideX = b.xb <= zone.camX ? b.xb : b.xa >= zone.camX ? b.xa : null;
+    boxFaces(g, b.xa, b.xb, b.za, b.zb, 0, b.h);
     // Équipements de toit anguleux (mât, réservoir à toit pointu)
     if (r() < 0.35) {
       const cx = b.xa + (b.xb - b.xa) * (0.25 + r() * 0.5);
@@ -712,7 +1637,6 @@ export function createCityBackground({ mount, moon } = {}) {
       g.closePath();
       g.fill();
     }
-
     // Fenêtres (l'aléatoire est consommé identiquement quelle que soit la taille)
     const showSide = sideX !== null && (F * 1.3) / b.zb >= 1.2;
     const showFront = (F * 1.3) / b.za >= 1.2;
@@ -732,18 +1656,6 @@ export function createCityBackground({ mount, moon } = {}) {
     }
     fillWindows(g, white, WHITE, b);
     fillWindows(g, red, RED, b);
-
-    // Arête verticale proche, fine et claire (définition « roman graphique »)
-    if (sideX !== null && b.za < 120) {
-      g.strokeStyle = WHITE;
-      g.globalAlpha = 0.35;
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(pX(sideX, b.za), pY(0, b.za));
-      g.lineTo(pX(sideX, b.za), pY(b.h, b.za));
-      g.stroke();
-      g.globalAlpha = 1;
-    }
   }
 
   function fillWindows(g, list, color, b) {
@@ -837,55 +1749,57 @@ export function createCityBackground({ mount, moon } = {}) {
     g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1);
   }
 
-  /** Viaduc : tablier, piles, rails blancs et poteaux de caténaire. */
+  /** Viaduc : longe l'avenue au-dessus du trottoir gauche ; tablier, piles, rails, caténaire. */
   function drawViaduct(g) {
     const zN = 6;
     const zF = 900;
     g.fillStyle = BLACK;
-    // Piles (du fond vers l'avant)
+    // Piles sur le trottoir (du fond vers l'avant), aucune dans la chaussée de la transversale
     for (let z = 12 + 14 * 20; z >= 12; z -= 14) {
+      if (z + 1.2 > ZC1 - 0.5 && z < ZC2 + 0.5) continue;
       g.beginPath();
-      sideQuad(g, -13.0, 0, 2.0, z, z + 1.2);
+      sideQuad(g, -13.0, 0, VD_Y0, z, z + 1.2);
       g.fill();
       g.beginPath();
-      frontQuad(g, z, -14.4, -13.0, 0, 2.0);
+      frontQuad(g, z, -14.4, -13.0, 0, VD_Y0);
       g.fill();
     }
-    // Tablier : flanc + dessus
+    // Tablier : flanc + dessus (ou sous-face vue d'en bas)
     g.beginPath();
-    sideQuad(g, -11.5, 2.0, 2.6, zN, zF);
+    sideQuad(g, -11.5, VD_Y0, VD_Y1, zN, zF);
     g.fill();
     g.beginPath();
-    flatQuad(g, 2.6, -16, -11.5, zN, zF);
+    flatQuad(g, zone.camH < VD_Y0 ? VD_Y0 : VD_Y1, -16, -11.5, zN, zF);
     g.fill();
     // Poteaux de caténaire côté opposé (derrière la rame)
     g.strokeStyle = BLACK;
     g.beginPath();
     for (let z = 10; z < 320; z += 14) {
-      g.moveTo(pX(-15.8, z), pY(2.6, z));
-      g.lineTo(pX(-15.8, z), pY(7.6, z));
-      g.moveTo(pX(-15.8, z), pY(7.3, z));
-      g.lineTo(pX(-13.3, z), pY(7.3, z));
+      g.moveTo(pX(-15.8, z), pY(VD_Y1, z));
+      g.lineTo(pX(-15.8, z), pY(VD_Y1 + 5, z));
+      g.moveTo(pX(-15.8, z), pY(VD_Y1 + 4.7, z));
+      g.lineTo(pX(-13.3, z), pY(VD_Y1 + 4.7, z));
     }
     g.lineWidth = Math.max(1, S * 0.0015);
     g.stroke();
     // Fil de contact
     g.beginPath();
-    flatQuad(g, 7.0, -13.45, -13.35, zN, zF);
+    flatQuad(g, VD_Y1 + 4.4, -13.45, -13.35, zN, zF);
     g.fill();
+    if (zone.camH <= VD_Y1) return; // vu d'en dessous : rails et traverses cachés par le tablier
     // Rails blancs (fines bandes en perspective)
     g.fillStyle = WHITE;
     g.globalAlpha = 0.85;
     g.beginPath();
-    flatQuad(g, 2.61, -14.6, -14.45, zN, zF);
-    flatQuad(g, 2.61, -12.95, -12.8, zN, zF);
+    flatQuad(g, VD_Y1 + 0.01, -14.6, -14.45, zN, zF);
+    flatQuad(g, VD_Y1 + 0.01, -12.95, -12.8, zN, zF);
     g.fill();
     // Traverses (s'arrêtent quand elles deviennent trop serrées)
     g.globalAlpha = 0.5;
     g.beginPath();
     for (let z = zN; z < 400; z += 1.6) {
       if ((F * 1.6 * 2.6) / (z * z) < 2) break;
-      flatQuad(g, 2.61, -15, -12.4, z, z + 0.25);
+      flatQuad(g, VD_Y1 + 0.01, -15, -12.4, z, z + 0.25);
     }
     g.fill();
     g.globalAlpha = 1;
@@ -1083,7 +1997,7 @@ export function createCityBackground({ mount, moon } = {}) {
     // Liseré rouge
     ctx.fillStyle = RED;
     ctx.beginPath();
-    sideQuad(ctx, TR_XS, 3.25, 3.5, z0, zf);
+    sideQuad(ctx, TR_XS, TR_FLOOR + 0.45, TR_FLOOR + 0.7, z0, zf);
     ctx.fill();
     // Bandeau de fenêtres blanc + montants noirs
     const wz0 = z0 + 0.7;
@@ -1091,14 +2005,14 @@ export function createCityBackground({ mount, moon } = {}) {
     if (wz1 > wz0) {
       ctx.fillStyle = WHITE;
       ctx.beginPath();
-      sideQuad(ctx, TR_XS, 4.3, 5.25, wz0, wz1);
+      sideQuad(ctx, TR_XS, TR_FLOOR + 1.5, TR_FLOOR + 2.45, wz0, wz1);
       ctx.fill();
       ctx.fillStyle = BLACK;
       ctx.beginPath();
       for (let z = zn + 3.1; z < wz1; z += 2.4) {
         if (z < z0) continue;
         if (pX(TR_XS, z + 0.35) - pX(TR_XS, z) < 0.6) break; // trop petit au loin
-        sideQuad(ctx, TR_XS, 4.3, 5.25, z, z + 0.35);
+        sideQuad(ctx, TR_XS, TR_FLOOR + 1.5, TR_FLOOR + 2.45, z, z + 0.35);
       }
       ctx.fill();
     }
@@ -1108,19 +2022,19 @@ export function createCityBackground({ mount, moon } = {}) {
       ctx.beginPath();
       ctx.moveTo(pX(TR_XF, zn), pY(TR_FLOOR, zn));
       ctx.lineTo(pX(TR_XS, zn), pY(TR_FLOOR, zn));
-      ctx.lineTo(pX(TR_XS, zn), pY(5.3, zn));
+      ctx.lineTo(pX(TR_XS, zn), pY(TR_FLOOR + 2.5, zn));
       ctx.lineTo(pX(TR_XS - 0.7, zn), pY(TR_ROOF, zn));
       ctx.lineTo(pX(TR_XF, zn), pY(TR_ROOF, zn));
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = WHITE;
       ctx.beginPath();
-      frontQuad(ctx, zn, -14.5, -12.6, 4.35, 5.1);
+      frontQuad(ctx, zn, -14.5, -12.6, TR_FLOOR + 1.55, TR_FLOOR + 2.3);
       ctx.fill();
       ctx.fillStyle = RED;
       ctx.beginPath();
-      frontQuad(ctx, zn, -14.7, -14.3, 3.2, 3.5);
-      frontQuad(ctx, zn, -12.7, -12.3, 3.2, 3.5);
+      frontQuad(ctx, zn, -14.7, -14.3, TR_FLOOR + 0.4, TR_FLOOR + 0.7);
+      frontQuad(ctx, zn, -12.7, -12.3, TR_FLOOR + 0.4, TR_FLOOR + 0.7);
       ctx.fill();
     }
   }
@@ -1164,16 +2078,37 @@ export function createCityBackground({ mount, moon } = {}) {
     }
   }
 
+  /* La lune est un point du monde très lointain : sa direction est déduite de sa place à l'écran
+     dans la zone du menu, puis reprojetée avec la caméra de la zone courante (hauteur, décalage,
+     point de fuite, horizon, focale, roulis) → elle change de place selon l'angle, comme le décor. */
+  const MOON_Z = 700;
+  function moonWorld() {
+    const z0 = ZONES[0], vpx = W * z0.vpx, h0 = H * z0.h0, f = W * z0.f;
+    const sx = (moonState.x / 100) * W - vpx, sy = (moonState.y / 100) * H - h0;
+    const c = Math.cos(-z0.tilt), sn = Math.sin(-z0.tilt);     // annule le roulis de l'horizon du menu
+    const ux = sx * c - sy * sn, uy = sx * sn + sy * c;
+    return { X: z0.camX + (ux * MOON_Z) / f, Y: z0.camH - (uy * MOON_Z) / f };
+  }
   function drawMoon(t, pulse) {
     if (!moonSprite) buildMoon();
     let mx = (moonState.x / 100) * W;
     let my = (moonState.y / 100) * H;
     let s = 1 + 0.012 * Math.sin(t * 1.7) + 0.005 * pulse; // pulsation douce
-    if (cam.z !== 1 || cam.x || cam.y || cam.r) {        // plan de rubrique : la lune suit la caméra (ciel lointain)
-      setCam(0.3, 1);
+    const neutral = cam.z === 1 && !cam.x && !cam.y && !cam.r;
+    if (zone !== ZONES[0]) {
+      // autre zone : projection du point lointain avec la caméra de cette zone + roulis de son horizon
+      const m = moonWorld();
+      const px = F * (m.X - zone.camX) / MOON_Z, py = F * (zone.camH - m.Y) / MOON_Z;
+      const c = Math.cos(zone.tilt), sn = Math.sin(zone.tilt);
+      mx = VPX + px * c - py * sn; my = H0 + px * sn + py * c;
+    }
+    if (!neutral || zone !== ZONES[0]) {                  // plan de rubrique / intro : même repère que la ville
+      setCam(0.45, 1);
       const X = (cA * mx + cC * my + cE) / DPR, Y = (cB * mx + cD * my + cF) / DPR;
       mx = X; my = Y; s *= 1 + (cam.z - 1) * 0.5;
     }
+    const R = moonSprite.half / DPR;
+    if (mx < -R || my < -R || mx > W + R || my > H + R) return;   // hors champ dans cet angle
     ctx.setTransform(s, 0, 0, s, mx * DPR, my * DPR);
     ctx.drawImage(moonSprite.c, -moonSprite.half, -moonSprite.half);
   }

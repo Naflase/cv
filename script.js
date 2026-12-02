@@ -835,7 +835,7 @@ document.body.classList.toggle('theme-city', theme === 'city');
 /* Fond 2D animé de la ville (city-bg.js, collage rouge/noir/blanc) : remplace la 3D en mode ville.
    La lune y garde la place qu'elle avait à l'écran dans le menu (mémorisée en % ; rayon relatif). */
 let CityBg = null, cityBg = null;
-const cityBgReady = import('./city-bg.js?v=20261203002516').then((m) => { CityBg = m; }).catch(() => {});
+const cityBgReady = import('./city-bg.js?v=20261203004828').then((m) => { CityBg = m; }).catch(() => {});
 function moonSpot() {
   let m = null;
   try { m = JSON.parse(localStorage.getItem('cv-moon') || 'null'); } catch {}
