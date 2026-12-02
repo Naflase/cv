@@ -809,3 +809,7 @@ button, a, .mitem, .opt { touch-action: manipulation; -webkit-tap-highlight-colo
   .tbl:not(.kv) .hide-sm { display: block; color: var(--muted); font-size: 12.5px; }
   .tbl:not(.kv) tbody tr:hover { transform: none; }
 }
+
+/* son bloqué par le navigateur : le bouton Play pulse pour inviter à toucher/cliquer */
+.player.wants-tap .player__btn--main { animation: tapMe 1s ease-in-out infinite; }
+@keyframes tapMe { 50% { background: var(--cyan); box-shadow: 0 0 18px var(--cyan); } }

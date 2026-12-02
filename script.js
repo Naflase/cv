@@ -626,7 +626,11 @@ const music = (() => {
   async function play() {
     if (!tracks.length) return;
     try { await audio.play(); }
-    catch (err) { if (err?.name === 'NotAllowedError') return; toast(ui('playErr')); }
+    catch (err) {
+      if (err?.name === 'NotAllowedError') { player.classList.add('wants-tap'); return false; }   // son bloqué par le navigateur
+      toast(ui('playErr'));
+    }
+    return !audio.paused;
   }
   const toggle = () => (audio.paused ? play() : audio.pause());
   function go(step) {
@@ -636,7 +640,7 @@ const music = (() => {
     show(cur + step);
     if (was) play();
   }
-  audio.addEventListener('play', () => { player.classList.add('is-playing'); $('playBtn').setAttribute('aria-label', 'Pause'); errors = 0; });
+  audio.addEventListener('play', () => { player.classList.remove('wants-tap'); player.classList.add('is-playing'); $('playBtn').setAttribute('aria-label', 'Pause'); errors = 0; });
   audio.addEventListener('pause', () => { player.classList.remove('is-playing'); $('playBtn').setAttribute('aria-label', 'Lecture'); });
   audio.addEventListener('ended', () => { show(cur + 1); play(); });
   audio.addEventListener('timeupdate', () => { if (audio.duration) $('trackBar').style.width = `${(audio.currentTime / audio.duration) * 100}%`; });
@@ -684,19 +688,29 @@ const music = (() => {
   setVolume(saved, { remember: false, silent: true });
 
   const ready = load();
-  // la musique démarre à la première interaction (exigence des navigateurs)
+
+  /* AUTOPLAY
+     1. On tente de lancer la musique dès le chargement.
+     2. Si le navigateur bloque le son (règle des navigateurs : pas de son avant une
+        interaction), le bouton Play pulse et la musique démarre au premier clic,
+        toucher ou touche — y compris le geste qui passe l'intro.
+     (Si ce premier geste vise le lecteur lui-même, on laisse ses boutons agir seuls :
+      sinon « démarrage auto » + « Play » s'annulaient.) */
   let armed = true;
-  // (si ce premier geste vise le lecteur lui-même, on laisse ses boutons agir seuls :
-  //  sinon « démarrage auto » + « Play » s'annulaient et rien ne se passait)
+  const disarm = () => { armed = false; removeEventListener('pointerdown', kick, true); removeEventListener('keydown', kick, true); };
   const kick = (e) => {
     if (!armed) return;
-    armed = false;
-    removeEventListener('pointerdown', kick); removeEventListener('keydown', kick);
+    disarm();
     if (e.target?.closest?.('.player')) return;
     ready.then(play);
   };
-  addEventListener('pointerdown', kick);
-  addEventListener('keydown', kick);
+  addEventListener('pointerdown', kick, true);
+  addEventListener('keydown', kick, true);
+  ready.then(async () => {
+    if (!tracks.length) return disarm();
+    if (await play()) disarm();                          // autoplay accepté : rien d'autre à faire
+  });
+
   return { relabel };
 })();
 
