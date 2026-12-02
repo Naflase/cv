@@ -8,11 +8,18 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="description" content="CV de Minh-Phuc Tran — étudiant Epitech, développeur systèmes, IA et web." />
-  <link rel="stylesheet" href="fonts/fonts.css" />
-  <link rel="stylesheet" href="style.css?v=20261202211517" />
+  <!-- préchargement : polices de l'intro et du menu + modules JS (évite les sauts au 1er chargement) -->
+  <link rel="preload" href="fonts/BarlowCondensed-italic-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/BarlowCondensed-italic-800-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/BarlowCondensed-normal-800-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/Inter-normal-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="modulepreload" href="vendor/three.module.js" />
+  <link rel="modulepreload" href="puddle.js" />
+  <link rel="stylesheet" href="fonts/fonts.css?v=20261202212636" />
+  <link rel="stylesheet" href="style.css?v=20261202212636" />
 </head>
 <!-- data-view : "intro" → "menu" ⇄ "page" -->
-<body data-view="intro">
+<body data-view="intro" class="is-loading">
 
   <!-- ===== Couche 0 : décor 3D (Three.js) + dégradé ===== -->
   <canvas id="world" aria-hidden="true"></canvas>
@@ -104,6 +111,6 @@
   <footer class="prompt" id="prompt"></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="script.js?v=20261202211517"></script>
+  <script type="module" src="script.js?v=20261202212636"></script>
 </body>
 </html>

@@ -813,3 +813,20 @@ button, a, .mitem, .opt { touch-action: manipulation; -webkit-tap-highlight-colo
 /* son bloqué par le navigateur : le bouton Play pulse pour inviter à toucher/cliquer */
 .player.wants-tap .player__btn--main { animation: tapMe 1s ease-in-out infinite; }
 @keyframes tapMe { 50% { background: var(--cyan); box-shadow: 0 0 18px var(--cyan); } }
+
+/* formations : nom en écriture d'origine + compétences associées */
+.tbl .latin { font: 600 13px var(--body); color: var(--muted); margin-left: 6px; }
+.edu__skills-label { display: block; margin: 10px 0 6px; font: 800 11px var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--cyan); }
+.edu__skills { margin-bottom: 4px; }
+.tbl--edu td:nth-child(3) { min-width: 46%; }
+
+/* ---- Chargement : l'intro attend que tout soit prêt ---- */
+body.is-loading .intro *, body.is-loading .intro::before, body.is-loading .intro::after { animation-play-state: paused !important; }
+body.is-loading .intro { cursor: progress; }
+.intro::after {                                   /* petit indicateur de chargement */
+  content: ""; position: absolute; left: 50%; bottom: 12vh; width: 120px; height: 3px; margin-left: -60px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent) 0 0 / 50% 100% no-repeat;
+  opacity: 0; transition: opacity .3s;
+}
+body.is-loading .intro::after { opacity: 1; animation: loadbar 1s linear infinite !important; animation-play-state: running !important; }
+@keyframes loadbar { from { background-position: -100% 0; } to { background-position: 200% 0; } }

@@ -73,6 +73,18 @@ const XP = [
     from: { fr: 'juil. 2023', en: 'Jul 2023' }, to: { fr: 'déc. 2023', en: 'Dec 2023' }, note: { fr: 'Infrastructure web, logiciels internet', en: 'Web infrastructure, internet software' } },
 ];
 
+// Formations (LinkedIn) + compétences associées à chacune
+const EDU = [
+  { name: 'EPITECH', sub: { fr: 'L’école de l’excellence informatique · pédagogie par projets', en: 'School of IT excellence · project-based learning' },
+    from: '2022', to: '2027', ongoing: true, city: 'Nice, France',
+    skills: ['C', 'C++', 'Python', 'HTML', 'Linux', 'GitHub', 'ROS (Robot Operating System)'] },
+  { name: '北京交通大学', latin: 'Beijing Jiaotong University', sub: { fr: 'Computer Science', en: 'Computer Science' },
+    from: { fr: 'sept. 2025', en: 'Sep 2025' }, to: { fr: 'juil. 2026', en: 'Jul 2026' }, ongoing: false, city: { fr: 'Pékin, Chine', en: 'Beijing, China' },
+    skills: ['Linux', 'Deep learning', { fr: 'Chinois', en: 'Chinese' }, { fr: 'Culture chinoise', en: 'Chinese culture' },
+      { fr: 'Mathématiques', en: 'Mathematics' }, { fr: 'Économie de l’ingénierie', en: 'Engineering economics' },
+      'Modeling and Formal Methods in Software Engineering', 'Cloud Computing and Big Data Platforms'] },
+];
+
 const SKILLS = [
   [{ fr: 'Langages', en: 'Languages' }, ['C', 'C++', 'Python', 'TypeScript', 'Haskell']],
   [{ fr: 'Systèmes', en: 'Systems' }, ['POSIX', 'Threads', 'Shells', 'CSFML', 'ROS 2']],
@@ -211,14 +223,23 @@ const SECTIONS = [
         </tbody>
       </table>
       <p class="h">${t({ fr: 'Formation', en: 'Education' })}</p>
-      <table class="tbl">
-        <thead><tr><th>${ui('no')}</th><th>${ui('name')}</th><th class="hide-sm">${t({ fr: 'Ville', en: 'City' })}</th><th>${ui('status')}</th></tr></thead>
-        <tbody><tr>
-          <td>01</td>
-          <td><b>EPITECH</b><small>European Institute of Technology · ${esc(t({ fr: 'pédagogie par projets', en: 'project-based learning' }))}</small></td>
-          <td class="hide-sm">Nice</td>
-          <td><span class="badge badge--on">${ui('ongoing')}</span></td>
-        </tr></tbody>
+      <table class="tbl tbl--edu">
+        <thead><tr><th>${ui('no')}</th><th>${ui('period')}</th><th>${ui('name')}</th><th class="hide-sm">${t({ fr: 'Ville', en: 'City' })}</th><th>${ui('status')}</th></tr></thead>
+        <tbody>
+          ${EDU.map((e, i) => `
+            <tr>
+              <td>${pad(i + 1)}</td>
+              <td>${esc(t(e.from))} — ${esc(t(e.to))}</td>
+              <td>
+                <b>${esc(e.name)}</b>${e.latin ? ` <span class="latin">${esc(e.latin)}</span>` : ''}
+                <small>${esc(t(e.sub))}</small>
+                <span class="edu__skills-label">${esc(t({ fr: 'Compétences', en: 'Skills' }))}</span>
+                <ul class="chips chips--sm edu__skills">${e.skills.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul>
+              </td>
+              <td class="hide-sm">${esc(t(e.city))}</td>
+              <td><span class="badge ${e.ongoing ? 'badge--on' : 'badge--done'}">${e.ongoing ? ui('ongoing') : ui('done')}</span></td>
+            </tr>`).join('')}
+        </tbody>
       </table>`,
   },
   {
@@ -465,7 +486,7 @@ function closePage() {
 /* Intro → menu */
 let introTimer = 0;
 function endIntro() {
-  if (state.view !== 'intro') return;
+  if (state.view !== 'intro' || document.body.classList.contains('is-loading')) return;
   clearTimeout(introTimer);
   $('intro').classList.add('is-out');
   setTimeout(() => {
@@ -510,7 +531,7 @@ pageBody.addEventListener('click', (e) => {
 
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (state.view === 'intro') { e.preventDefault(); return endIntro(); }
+  if (state.view === 'intro') { e.preventDefault(); return endIntro(); }   // (ignoré tant que tout n'est pas chargé)
   if (e.target.closest?.('input, textarea, .player')) return;     // curseur de volume, boutons du lecteur
   if (state.busy) return;
   const k = e.key;
@@ -719,11 +740,13 @@ const THREE_URL = './vendor/three.module.js';   // Three.js r170 auto-hébergé 
 const pointer = { x: 0, y: 0 };
 addEventListener('pointermove', (e) => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; }, { passive: true });
 const world = { setMode() {} };       // remplacé quand Three.js est chargé
+// résolue quand le décor 3D a produit sa première image (ou s'il est indisponible)
+let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
 
 (async () => {
   let THREE;
   try { THREE = await import(/* @vite-ignore */ THREE_URL); }
-  catch { console.warn('[CV] Three.js indisponible : décor 3D désactivé'); return; }
+  catch { console.warn('[CV] Three.js indisponible : décor 3D désactivé'); resolveWorld(); return; }
 
   const renderer = new THREE.WebGLRenderer({ canvas: $('world'), antialias: true });
   // mobiles : résolution 3D réduite (fluidité + batterie)
@@ -929,6 +952,7 @@ const world = { setMode() {} };       // remplacé quand Three.js est chargé
     a.needsUpdate = true;
     stars.rotation.y = tt * .004;
     renderer.render(scene, camera);
+    resolveWorld();                                     // 1re image prête
   };
   const apply = () => renderer.setAnimationLoop(document.hidden ? null : loop);
   // menu : au-dessus de l'océan · pages : plongée sous la surface
@@ -954,4 +978,15 @@ const fontsReady = Promise.allSettled(['400 15px Inter', '500 15px Inter', '600 
   'italic 800 15px "Barlow Condensed"', 'italic 900 15px "Barlow Condensed"'].map((f) => document.fonts.load(f, 'Aé’·')));
 renderStatic();
 tickHud(); setInterval(tickHud, 10_000);
-introTimer = setTimeout(endIntro, INTRO_MS);
+
+/* L'intro ne démarre qu'une fois tout prêt (polices + décor 3D rendu une 1re fois).
+   Avant : au premier chargement, l'intro tournait pendant que les polices changeaient
+   et que la 3D se compilait → textes qui sautent, images figées, transitions saccadées.
+   Garde-fou : on démarre quand même au bout de 6 s (connexion très lente). */
+Promise.race([
+  Promise.all([fontsReady, document.fonts.ready, worldReady]),
+  new Promise((r) => setTimeout(r, 6000)),
+]).then(() => requestAnimationFrame(() => {
+  document.body.classList.remove('is-loading');
+  introTimer = setTimeout(endIntro, INTRO_MS);
+}));
