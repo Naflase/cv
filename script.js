@@ -711,7 +711,7 @@ const SECTIONS = [
       <div class="block">
         <p class="h">${t({ fr: 'Objectif', en: 'Goal' })}</p>
         <p class="lead">${esc(t({
-          fr: 'Je recherche un stage en génie logiciel pour consolider des bases techniques solides et continuer à progresser. Je suis aussi curieux d’explorer d’autres domaines, comme un stage d’ingénieur développeur IA, un secteur que j’aimerais approfondir à l’avenir. Mon objectif : être aux premières loges des technologies de demain et contribuer à les construire.',
+          fr: 'Je recherche un stage en software engineering pour consolider des bases techniques solides et continuer à progresser. Je suis aussi curieux d’explorer d’autres domaines, comme un stage d’ingénieur développeur IA, un secteur que j’aimerais approfondir à l’avenir. Mon objectif : être aux premières loges des technologies de demain et contribuer à les construire.',
           en: 'I am looking for a software engineering internship to build rock-solid technical foundations and keep growing. I am also keen to explore other fields, such as an AI developer engineer internship, an area I would like to dig into in the future. My goal: to be at the forefront of tomorrow’s technologies and help build them.' }))}</p>
       </div>`,
   },
