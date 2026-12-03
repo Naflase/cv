@@ -52,6 +52,38 @@ const UI = {
 };
 
 /* ---------- 2. Données (LinkedIn + GitHub) ---------- */
+// projets de mathématiques Epitech (tous réalisés, en Python)
+const MATHS = [
+  { name: "101pong", topic: {"fr": "Géométrie vectorielle", "en": "Vector geometry"}, desc: {"fr": "Trajectoire d’une balle en 3D : vecteur vitesse, position et angle d’incidence.", "en": "Trajectory of a 3D ball: velocity vector, position and angle of incidence."}, skills: [{"fr": "Calcul vectoriel 3D", "en": "3D vector calculus"}, {"fr": "Modélisation de trajectoires", "en": "Trajectory modelling"}, {"fr": "Trigonométrie", "en": "Trigonometry"}] },
+  { name: "102architect", topic: {"fr": "Algèbre linéaire", "en": "Linear algebra"}, desc: {"fr": "Transformations 2D (translation, homothétie, rotation, symétrie) par matrices.", "en": "2D transformations (translation, scaling, rotation, reflection) using matrices."}, skills: [{"fr": "Matrices de transformation", "en": "Transformation matrices"}, {"fr": "Géométrie 2D", "en": "2D geometry"}, {"fr": "Composition de transformations", "en": "Transform composition"}] },
+  { name: "103cipher", topic: {"fr": "Algèbre linéaire", "en": "Linear algebra"}, desc: {"fr": "Chiffrement et déchiffrement de messages par produit et inversion de matrices.", "en": "Message encryption and decryption through matrix product and inversion."}, skills: [{"fr": "Calcul matriciel", "en": "Matrix calculus"}, {"fr": "Inversion de matrices", "en": "Matrix inversion"}, {"fr": "Chiffrement de Hill", "en": "Hill cipher"}] },
+  { name: "104intersection", topic: {"fr": "Géométrie analytique", "en": "Analytic geometry"}, desc: {"fr": "Intersection d’une droite avec une sphère, un cylindre ou un cône.", "en": "Intersection of a line with a sphere, a cylinder or a cone."}, skills: [{"fr": "Géométrie analytique 3D", "en": "3D analytic geometry"}, {"fr": "Équations du second degré", "en": "Quadratic equations"}, {"fr": "Lancer de rayons", "en": "Ray casting"}] },
+  { name: "105torus", topic: {"fr": "Analyse numérique", "en": "Numerical analysis"}, desc: {"fr": "Racines d’un polynôme de degré 4 (tore) par bissection, Newton et sécante.", "en": "Roots of a degree-4 polynomial (torus) via bisection, Newton and secant methods."}, skills: [{"fr": "Résolution numérique d’équations", "en": "Numerical root finding"}, {"fr": "Méthode de Newton", "en": "Newton’s method"}, {"fr": "Convergence et précision", "en": "Convergence & precision"}] },
+  { name: "106bombyx", topic: {"fr": "Systèmes dynamiques", "en": "Dynamical systems"}, desc: {"fr": "Évolution d’une population par la suite logistique et ses points de bifurcation.", "en": "Population growth modelled by the logistic sequence and its bifurcations."}, skills: [{"fr": "Suites récurrentes", "en": "Recurrence sequences"}, {"fr": "Systèmes dynamiques", "en": "Dynamical systems"}, {"fr": "Modélisation de population", "en": "Population modelling"}] },
+  { name: "107transfer", topic: {"fr": "Modélisation de systèmes", "en": "System modelling"}, desc: {"fr": "Fonction de transfert d’un circuit : produit de polynômes et évaluation sur [0, 1].", "en": "Circuit transfer function: polynomial product and evaluation over [0, 1]."}, skills: [{"fr": "Calcul polynomial", "en": "Polynomial arithmetic"}, {"fr": "Schéma de Horner", "en": "Horner’s method"}, {"fr": "Fonctions de transfert", "en": "Transfer functions"}] },
+  { name: "108trigo", topic: {"fr": "Algèbre linéaire", "en": "Linear algebra"}, desc: {"fr": "Calcul de fonctions trigonométriques et exponentielle de matrices par développement en série.", "en": "Matrix exponential and trigonometric functions computed by series expansion."}, skills: [{"fr": "Exponentielle de matrices", "en": "Matrix exponential"}, {"fr": "Séries de Taylor", "en": "Taylor series"}, {"fr": "Calcul matriciel", "en": "Matrix calculus"}] },
+  { name: "109titration", topic: {"fr": "Analyse numérique", "en": "Numerical analysis"}, desc: {"fr": "Dosage acido-basique : dérivées numériques et point d’équivalence par interpolation.", "en": "Acid-base titration: numerical derivatives and equivalence point by interpolation."}, skills: [{"fr": "Dérivation numérique", "en": "Numerical differentiation"}, {"fr": "Interpolation", "en": "Interpolation"}, {"fr": "Analyse de données expérimentales", "en": "Experimental data analysis"}] },
+  { name: "110borwein", topic: {"fr": "Intégration numérique", "en": "Numerical integration"}, desc: {"fr": "Intégrales de Borwein calculées par les méthodes des rectangles, trapèzes et Simpson.", "en": "Borwein integrals computed with the midpoint, trapezoid and Simpson rules."}, skills: [{"fr": "Intégration numérique", "en": "Numerical integration"}, {"fr": "Méthode de Simpson", "en": "Simpson’s rule"}, {"fr": "Analyse d’erreur", "en": "Error analysis"}] },
+  { name: "201yams", topic: {"fr": "Probabilités", "en": "Probability"}, desc: {"fr": "Probabilité d’obtenir une combinaison au Yams avec cinq dés, selon les dés conservés.", "en": "Probability of reaching a Yams combination with five dice, given the dice kept."}, skills: [{"fr": "Probabilités combinatoires", "en": "Combinatorial probability"}, {"fr": "Loi binomiale", "en": "Binomial distribution"}, {"fr": "Dénombrement", "en": "Counting"}] },
+  { name: "202unsold", topic: {"fr": "Probabilités", "en": "Probability"}, desc: {"fr": "Loi conjointe de deux variables : lois marginales, espérance, variance et covariance.", "en": "Joint law of two variables: marginal laws, expectation, variance and covariance."}, skills: [{"fr": "Lois jointes et marginales", "en": "Joint & marginal laws"}, {"fr": "Espérance et variance", "en": "Expectation & variance"}, {"fr": "Covariance", "en": "Covariance"}] },
+  { name: "203hotline", topic: {"fr": "Lois de probabilité", "en": "Probability distributions"}, desc: {"fr": "Charge d’une hotline : probabilité d’appels simultanés par loi binomiale et de Poisson.", "en": "Hotline load: probability of simultaneous calls with binomial and Poisson laws."}, skills: [{"fr": "Loi binomiale", "en": "Binomial distribution"}, {"fr": "Loi de Poisson", "en": "Poisson distribution"}, {"fr": "Optimisation du calcul", "en": "Computation optimisation"}] },
+  { name: "204ducks", topic: {"fr": "Statistiques", "en": "Statistics"}, desc: {"fr": "Loi de retour de canards : densité, espérance, écart-type et probabilités cumulées.", "en": "Duck return law: density, expectation, standard deviation and cumulative probabilities."}, skills: [{"fr": "Lois continues", "en": "Continuous distributions"}, {"fr": "Densité et fonction de répartition", "en": "Density & CDF"}, {"fr": "Moments statistiques", "en": "Statistical moments"}] },
+  { name: "205IQ", topic: {"fr": "Probabilités", "en": "Probability"}, desc: {"fr": "Loi normale appliquée au quotient intellectuel : densité et probabilité sur un intervalle.", "en": "Normal distribution applied to IQ: density and probability over an interval."}, skills: [{"fr": "Loi normale", "en": "Normal distribution"}, {"fr": "Intégration numérique", "en": "Numerical integration"}, {"fr": "Probabilités sur intervalle", "en": "Interval probabilities"}] },
+  { name: "206neutrinos", topic: {"fr": "Statistiques", "en": "Statistics"}, desc: {"fr": "Statistiques en flux continu sur des mesures : moyenne, écart-type, moyenne harmonique.", "en": "Streaming statistics on measurements: mean, standard deviation, harmonic mean."}, skills: [{"fr": "Statistiques en flux", "en": "Streaming statistics"}, {"fr": "Moyennes (arithmétique, harmonique, quadratique)", "en": "Means (arithmetic, harmonic, RMS)"}, {"fr": "Écart-type", "en": "Standard deviation"}] },
+  { name: "207demography", topic: {"fr": "Statistiques", "en": "Statistics"}, desc: {"fr": "Projection démographique par régression linéaire sur les données de population par pays.", "en": "Population forecasting by linear regression on country demographic data."}, skills: [{"fr": "Régression linéaire", "en": "Linear regression"}, {"fr": "Moindres carrés", "en": "Least squares"}, {"fr": "Analyse de données", "en": "Data analysis"}] },
+  { name: "208dowels", topic: {"fr": "Statistiques inférentielles", "en": "Inferential statistics"}, desc: {"fr": "Test du χ² d’adéquation : des tourillons suivent-ils une loi binomiale ?", "en": "Chi-squared goodness-of-fit test: do dowels follow a binomial law?"}, skills: [{"fr": "Test du χ²", "en": "Chi-squared test"}, {"fr": "Ajustement de loi", "en": "Distribution fitting"}, {"fr": "Tests d’hypothèse", "en": "Hypothesis testing"}] },
+  { name: "209poll", topic: {"fr": "Statistiques inférentielles", "en": "Inferential statistics"}, desc: {"fr": "Intervalle de confiance d’un sondage d’opinion avec correction de population finie.", "en": "Poll confidence interval with a finite-population correction."}, skills: [{"fr": "Intervalles de confiance", "en": "Confidence intervals"}, {"fr": "Échantillonnage", "en": "Sampling"}, {"fr": "Statistiques inférentielles", "en": "Inferential statistics"}] },
+  { name: "301dannon", topic: {"fr": "Complexité algorithmique", "en": "Algorithmic complexity"}, desc: {"fr": "Comparaison de tris par nombre de comparaisons : complexité en temps de cinq algorithmes.", "en": "Sorting comparison by number of comparisons: time complexity of five algorithms."}, skills: [{"fr": "Algorithmes de tri", "en": "Sorting algorithms"}, {"fr": "Complexité algorithmique", "en": "Algorithmic complexity"}, {"fr": "Analyse comparative", "en": "Benchmarking"}] },
+  { name: "302separation", topic: {"fr": "Théorie des graphes", "en": "Graph theory"}, desc: {"fr": "Six degrés de séparation sur un réseau social : matrices d’adjacence et plus courts chemins.", "en": "Six degrees of separation in a social network: adjacency matrices and shortest paths."}, skills: [{"fr": "Théorie des graphes", "en": "Graph theory"}, {"fr": "Matrices d’adjacence", "en": "Adjacency matrices"}, {"fr": "Plus courts chemins", "en": "Shortest paths"}] },
+  { name: "303make", topic: {"fr": "Théorie des graphes", "en": "Graph theory"}, desc: {"fr": "Graphe de dépendances d’un Makefile : matrice d’adjacence et ordonnancement de compilation.", "en": "Makefile dependency graph: adjacency matrix and build ordering."}, skills: [{"fr": "Graphes de dépendances", "en": "Dependency graphs"}, {"fr": "Tri topologique", "en": "Topological sort"}, {"fr": "Ordonnancement", "en": "Scheduling"}] },
+  { name: "304pacman", topic: {"fr": "Théorie des graphes", "en": "Graph theory"}, desc: {"fr": "Plus court chemin d’un fantôme de Pacman sur une grille avec l’algorithme de Dijkstra.", "en": "Shortest path for a Pacman ghost on a grid using Dijkstra’s algorithm."}, skills: [{"fr": "Algorithme de Dijkstra", "en": "Dijkstra’s algorithm"}, {"fr": "Recherche de chemin", "en": "Pathfinding"}, {"fr": "Parcours de graphes", "en": "Graph traversal"}] },
+  { name: "305construction", topic: {"fr": "Recherche opérationnelle", "en": "Operations research"}, desc: {"fr": "Ordonnancement d’un chantier par la méthode MPM : dates au plus tôt, au plus tard et Gantt.", "en": "Construction scheduling with the MPM method: earliest and latest dates and Gantt chart."}, skills: [{"fr": "Méthode MPM / PERT", "en": "MPM / PERT method"}, {"fr": "Chemin critique", "en": "Critical path"}, {"fr": "Planification de projet", "en": "Project planning"}] },
+  { name: "306radiator", topic: {"fr": "Analyse numérique", "en": "Numerical analysis"}, desc: {"fr": "Température d’une pièce chauffée par un radiateur : équation de la chaleur par différences finies.", "en": "Room temperature with a radiator: heat equation solved by finite differences."}, skills: [{"fr": "Équation de la chaleur", "en": "Heat equation"}, {"fr": "Différences finies", "en": "Finite differences"}, {"fr": "Systèmes linéaires", "en": "Linear systems"}] },
+  { name: "307multigrains", topic: {"fr": "Programmation linéaire", "en": "Linear programming"}, desc: {"fr": "Optimisation de la production de céréales sous contraintes par la méthode du simplexe.", "en": "Grain production optimised under constraints using the simplex method."}, skills: [{"fr": "Programmation linéaire", "en": "Linear programming"}, {"fr": "Méthode du simplexe", "en": "Simplex method"}, {"fr": "Optimisation sous contraintes", "en": "Constrained optimisation"}] },
+  { name: "308reedpipes", topic: {"fr": "Interpolation numérique", "en": "Numerical interpolation"}, desc: {"fr": "Profil d’un tuyau d’orgue par interpolation en splines cubiques et système linéaire.", "en": "Reed pipe profile through cubic spline interpolation and a linear system."}, skills: [{"fr": "Splines cubiques", "en": "Cubic splines"}, {"fr": "Interpolation", "en": "Interpolation"}, {"fr": "Systèmes linéaires", "en": "Linear systems"}] },
+  { name: "309pollution", topic: {"fr": "Interpolation numérique", "en": "Numerical interpolation"}, desc: {"fr": "Lissage de relevés de pollution par surfaces de Bézier et estimation en un point.", "en": "Smoothing of pollution readings with Bézier surfaces and estimation at a point."}, skills: [{"fr": "Courbes et surfaces de Bézier", "en": "Bézier curves & surfaces"}, {"fr": "Interpolation 2D", "en": "2D interpolation"}, {"fr": "Estimation de données", "en": "Data estimation"}] },
+];
+
 const PROJECTS = [
   { name: 'Grand Sage', stack: 'TypeScript · Electron · Python', src: 'Perso', link: null, feat: true,
     desc: { fr: 'Assistant vocal macOS qui pilote Claude Code : mot d’activation, écran animé, compétences qui s’enrichissent, mémoire apprise, extension VS Code de suivi du temps de travail.',
@@ -63,24 +95,239 @@ const PROJECTS = [
     desc: { fr: 'Bras SO-101 piloté avec ROS 2 et simulé dans MuJoCo (projet TEK5).', en: 'SO-101 arm driven with ROS 2, simulated in MuJoCo (TEK5 project).' } },
   { name: 'Kanban', stack: 'React · Express · Drizzle · Docker', src: 'Perso', link: null,
     desc: { fr: 'Application Kanban multi-utilisateur, modernisation d’une base legacy.', en: 'Multi-user Kanban app, legacy modernisation.' } },
-  ...[['Raytracer', 'C++'], ['Arcade', 'C++'], ['Zappy', 'C++'], ['R-Type', 'C++'], ['The Plazza', 'C++'],
-      ['Neural Network', 'Python'], ['Gomoku', 'Python'], ['Cryptography', 'Python'], ['Trade', 'Python'],
-      ['Panoramix', 'C'], ['Minishell', 'C'], ['42sh', 'C'], ['MyLS', 'C'], ['Sokoban', 'C'],
-      ['Survivor', 'JavaScript'], ['Area', 'Web']]
-    .map(([name, stack]) => ({ name, stack, src: 'Epitech', link: null })),
+  { name: 'EIP · LostHaven', stack: 'Godot 4 · GDScript', src: 'Epitech', link: null,
+    desc: { fr: 'Jeu : RPG tactique rogue-lite (projet de fin d’études en équipe). Rôle : design en code, interfaces de jeu et systèmes.',
+            en: 'Game: rogue-lite tactical RPG (Epitech end-of-studies team project). Role: code-driven design, game UI and systems.' },
+    skills: [
+      { fr: 'Développement Godot 4 / GDScript', en: 'Godot 4 / GDScript development' },
+      { fr: 'Conception d’interfaces de jeu (UI/UX)', en: 'Game UI/UX design' },
+      { fr: 'Intégration d’interfaces en code', en: 'Code-driven UI implementation' },
+      { fr: 'Architecture de scènes et composants réutilisables', en: 'Scene architecture & reusable components' },
+      { fr: 'Programmation événementielle (signaux)', en: 'Event-driven programming (signals)' },
+      { fr: 'Synchronisation UI et données de jeu en temps réel', en: 'Real-time UI / game-state synchronisation' },
+      { fr: 'Design de systèmes de jeu', en: 'Game systems design' },
+      { fr: 'Génération procédurale', en: 'Procedural content generation' },
+      { fr: 'Persistance des données (sauvegarde et restauration)', en: 'Data persistence (save & recovery)' },
+      { fr: 'Assurance qualité et plans de tests', en: 'QA & test planning' },
+      { fr: 'Développement agile en équipe', en: 'Agile team development' },
+      { fr: 'Livraison d’une version bêta (itch.io)', en: 'Beta release delivery (itch.io)' },
+    ] },
+  // projets Epitech : descriptions et compétences d’après les sujets officiels
+  { name: "Raytracer", stack: "C++ · Ray tracing · Plugins · Programmation orientée objet", src: 'Epitech', link: null,
+    desc: {"fr": "Moteur de rendu par lancer de rayons en C++, avec scène décrite en fichier de configuration et primitives et lumières en plugins.", "en": "C++ ray tracing renderer with a configuration-file scene description and primitives and lights loaded as plugins."},
+    skills: [
+      {"fr": "Rendu par lancer de rayons (intersections, ombres, réflexions)", "en": "Ray tracing rendering (intersections, shadows, reflections)"},
+      {"fr": "Mathématiques 3D (vecteurs, matrices, transformations)", "en": "3D mathematics (vectors, matrices, transformations)"},
+      {"fr": "Architecture plugin (bibliothèques dynamiques)", "en": "Plugin architecture (dynamic libraries)"},
+      {"fr": "Patrons de conception (Factory, Composite, Builder)", "en": "Design patterns (Factory, Composite, Builder)"},
+      {"fr": "Analyse de fichiers de configuration de scène", "en": "Scene configuration file parsing"},
+      {"fr": "Optimisation des performances de rendu", "en": "Rendering performance optimization"},
+      {"fr": "Conception orientée objet en C++ moderne", "en": "Object-oriented design in modern C++"},
+    ] },
+  { name: "Arcade", stack: "C++ · Bibliothèques dynamiques (dlopen) · SDL2 · ncurses", src: 'Epitech', link: null,
+    desc: {"fr": "Plateforme de jeux rétro en C++ dont les moteurs graphiques et les jeux sont des bibliothèques dynamiques chargées à l’exécution.", "en": "Retro gaming platform in C++ where graphics backends and games are dynamic libraries loaded at runtime."},
+    skills: [
+      {"fr": "Architecture plugin (dlopen / dlsym, bibliothèques dynamiques)", "en": "Plugin architecture (dlopen / dlsym, dynamic libraries)"},
+      {"fr": "Conception d’interfaces génériques et polymorphisme", "en": "Generic interface design and polymorphism"},
+      {"fr": "Découplage logique de jeu et rendu graphique", "en": "Decoupling game logic from rendering"},
+      {"fr": "Programmation graphique (ncurses, SDL2, SFML)", "en": "Graphics programming (ncurses, SDL2, SFML)"},
+      {"fr": "Gestion des événements et boucle de jeu", "en": "Event handling and game loop"},
+      {"fr": "Encapsulation RAII de bibliothèques C", "en": "RAII encapsulation of C libraries"},
+      {"fr": "Sauvegarde et classement des scores", "en": "Score persistence and leaderboard"},
+    ] },
+  { name: "Zappy", stack: "C · C++ · Serveur TCP · poll/select · IA · Protocole texte", src: 'Epitech', link: null,
+    desc: {"fr": "Jeu en réseau multi-équipes : serveur C, client graphique et IA autonomes communiquant par un protocole TCP texte.", "en": "Multi-team network game: a C server, a graphical client and autonomous AI clients talking over a text-based TCP protocol."},
+    skills: [
+      {"fr": "Programmation réseau TCP / poll (multiplexage de clients)", "en": "TCP network programming / poll (client multiplexing)"},
+      {"fr": "Conception d’un serveur de jeu à tick temporel", "en": "Time-based game server design"},
+      {"fr": "Conception et implémentation d’un protocole applicatif", "en": "Application protocol design and implementation"},
+      {"fr": "Intelligence artificielle de joueur autonome", "en": "Autonomous player AI"},
+      {"fr": "Client graphique 3D synchronisé avec le serveur", "en": "3D graphical client synchronized with the server"},
+      {"fr": "Gestion de projet en équipe (trois binaires)", "en": "Team project management (three binaries)"},
+      {"fr": "Gestion mémoire et robustesse en C", "en": "Memory management and robustness in C"},
+    ] },
+  { name: "R-Type", stack: "C++ · Architecture ECS · SFML · TCP/UDP · Multithreading · CMake", src: 'Epitech', link: null,
+    desc: {"fr": "Jeu de tir horizontal en réseau, avec serveur multithread, client graphique et moteur de jeu maison basé sur une architecture ECS.", "en": "Networked horizontal shoot’em up with a multithreaded server, a graphical client and a custom ECS-based game engine."},
+    skills: [
+      {"fr": "Architecture de moteur de jeu (ECS)", "en": "Game engine architecture (ECS)"},
+      {"fr": "Programmation réseau client-serveur (UDP / TCP)", "en": "Client-server network programming (UDP / TCP)"},
+      {"fr": "Serveur multithread et synchronisation", "en": "Multithreaded server and synchronization"},
+      {"fr": "Conception de protocole binaire", "en": "Binary protocol design"},
+      {"fr": "Build cross-plateforme (CMake, gestionnaire de paquets)", "en": "Cross-platform build (CMake, package manager)"},
+      {"fr": "CI/CD, documentation et workflow Git", "en": "CI/CD, documentation and Git workflow"},
+      {"fr": "Développement graphique 2D (rendu, sprites, audio)", "en": "2D graphics development (rendering, sprites, audio)"},
+    ] },
+  { name: "The Plazza", stack: "C++ · Processus · Threads POSIX · IPC · Mutex", src: 'Epitech', link: null,
+    desc: {"fr": "Simulation de pizzeria concurrente : réception interactive, cuisines en processus, cuisiniers en threads et communication inter-processus.", "en": "Concurrent pizzeria simulation: interactive reception, kitchens as processes, cooks as threads and inter-process communication."},
+    skills: [
+      {"fr": "Concurrence (threads, mutex, variables de condition)", "en": "Concurrency (threads, mutexes, condition variables)"},
+      {"fr": "Multiprocessus (fork) et communication inter-processus", "en": "Multiprocessing (fork) and inter-process communication"},
+      {"fr": "Répartition de charge entre cuisines", "en": "Load balancing across kitchens"},
+      {"fr": "Analyse syntaxique d’une grammaire de commandes", "en": "Command grammar parsing"},
+      {"fr": "Gestion de stocks avec réapprovisionnement périodique", "en": "Stock management with periodic replenishment"},
+      {"fr": "Conception orientée objet en C++", "en": "Object-oriented design in C++"},
+    ] },
+  { name: "Neural Network", stack: "Python · Réseaux de neurones · Apprentissage supervisé", src: 'Epitech', link: null,
+    desc: {"fr": "Réseau de neurones écrit en Python sans bibliothèque d’apprentissage, entraîné pour analyser des positions d’échecs.", "en": "Neural network written in Python without ML libraries, trained to analyze chess positions."},
+    skills: [
+      {"fr": "Implémentation d’un réseau de neurones from scratch", "en": "From-scratch neural network implementation"},
+      {"fr": "Rétropropagation et descente de gradient", "en": "Backpropagation and gradient descent"},
+      {"fr": "Préparation et normalisation de jeux de données", "en": "Dataset preparation and normalization"},
+      {"fr": "Entraînement, validation et évaluation de modèles", "en": "Model training, validation and evaluation"},
+      {"fr": "Sérialisation et chargement de modèles", "en": "Model serialization and loading"},
+      {"fr": "Analyse de positions d’échecs (notation FEN)", "en": "Chess position analysis (FEN notation)"},
+    ] },
+  { name: "Gomoku", stack: "Python · Minimax · Élagage alpha-bêta · Protocole Piskvork", src: 'Epitech', link: null,
+    desc: {"fr": "Bot de Gomoku en Python sur plateau 20×20, basé sur minimax avec élagage alpha-bêta et un protocole Piskvork, 5 s par coup.", "en": "Python Gomoku bot on a 20x20 board using minimax with alpha-beta pruning and the Piskvork protocol, 5 s per move."},
+    skills: [
+      {"fr": "Algorithmes de jeu (minimax, élagage alpha-bêta)", "en": "Game algorithms (minimax, alpha-beta pruning)"},
+      {"fr": "Fonction d’évaluation heuristique de plateau", "en": "Heuristic board evaluation function"},
+      {"fr": "Optimisation sous contraintes de temps et de mémoire", "en": "Optimization under time and memory constraints"},
+      {"fr": "Implémentation d’un protocole d’entrée/sortie standard", "en": "Standard I/O protocol implementation"},
+      {"fr": "Représentation efficace de l’état du jeu", "en": "Efficient game state representation"},
+      {"fr": "Tests contre des bots tiers", "en": "Benchmarking against third-party bots"},
+    ] },
+  { name: "Cryptography", stack: "Python · Chiffrement · RSA · Arithmétique modulaire", src: 'Epitech', link: null,
+    desc: {"fr": "Outils de cryptographie en Python implémentant chiffrement et déchiffrement par algorithmes classiques et à clé publique.", "en": "Python cryptography tools implementing encryption and decryption with classical and public-key algorithms."},
+    skills: [
+      {"fr": "Cryptographie à clé publique (RSA)", "en": "Public-key cryptography (RSA)"},
+      {"fr": "Arithmétique modulaire et nombres premiers", "en": "Modular arithmetic and prime numbers"},
+      {"fr": "Chiffrements symétriques et classiques", "en": "Symmetric and classical ciphers"},
+      {"fr": "Manipulation d’octets et encodages", "en": "Byte manipulation and encodings"},
+      {"fr": "Cryptanalyse élémentaire", "en": "Basic cryptanalysis"},
+      {"fr": "Interface en ligne de commande en Python", "en": "Python command-line interface"},
+    ] },
+  { name: "Trade", stack: "Python · Bot de trading · Indicateurs techniques · Flux stdin/stdout", src: 'Epitech', link: null,
+    desc: {"fr": "Bot de trading algorithmique qui lit des chandeliers BTC/ETH/USDT et décide d’acheter ou vendre à partir d’indicateurs.", "en": "Algorithmic trading bot reading BTC/ETH/USDT candles and deciding to buy or sell from technical indicators."},
+    skills: [
+      {"fr": "Trading algorithmique et indicateurs (Bollinger, moyennes mobiles)", "en": "Algorithmic trading and indicators (Bollinger, moving averages)"},
+      {"fr": "Analyse de séries temporelles financières", "en": "Financial time-series analysis"},
+      {"fr": "Analyse d’un protocole texte en temps réel", "en": "Real-time text protocol parsing"},
+      {"fr": "Backtesting sur jeu de données d’entraînement", "en": "Backtesting on a training dataset"},
+      {"fr": "Gestion de risque et de portefeuille", "en": "Risk and portfolio management"},
+      {"fr": "Implémentation d’outils statistiques sans bibliothèque", "en": "Library-free statistical tooling"},
+    ] },
+  { name: "Panoramix", stack: "C · Threads POSIX · Mutex · Sémaphores", src: 'Epitech', link: null,
+    desc: {"fr": "Simulation de villageois et d’un druide partageant une marmite de potion, synchronisés par threads, mutex et sémaphores.", "en": "Simulation of villagers and a druid sharing a potion pot, synchronized with threads, mutexes and semaphores."},
+    skills: [
+      {"fr": "Concurrence (threads POSIX, mutex)", "en": "Concurrency (POSIX threads, mutexes)"},
+      {"fr": "Synchronisation par sémaphores", "en": "Semaphore-based synchronization"},
+      {"fr": "Prévention des interblocages et des attentes infinies", "en": "Deadlock and starvation prevention"},
+      {"fr": "Modèle producteur-consommateur", "en": "Producer-consumer pattern"},
+      {"fr": "Arrêt propre de threads", "en": "Graceful thread shutdown"},
+      {"fr": "Validation d’arguments et gestion d’erreurs en C", "en": "Argument validation and error handling in C"},
+    ] },
+  { name: "Minishell", stack: "C · Appels système POSIX · fork/exec · Variables d’environnement", src: 'Epitech', link: null,
+    desc: {"fr": "Interpréteur de commandes Unix en C : recherche dans le PATH, fork/exec, builtins et gestion de l’environnement.", "en": "Unix command interpreter in C: PATH lookup, fork/exec, builtins and environment handling."},
+    skills: [
+      {"fr": "Appels système POSIX (fork, execve, wait)", "en": "POSIX system calls (fork, execve, wait)"},
+      {"fr": "Gestion des processus et des signaux", "en": "Process and signal management"},
+      {"fr": "Analyse syntaxique de lignes de commande", "en": "Command line parsing"},
+      {"fr": "Implémentation de commandes intégrées (cd, env, setenv)", "en": "Builtin commands (cd, env, setenv)"},
+      {"fr": "Gestion des variables d’environnement et du PATH", "en": "Environment variable and PATH handling"},
+      {"fr": "Gestion mémoire manuelle en C", "en": "Manual memory management in C"},
+    ] },
+  { name: "42sh", stack: "C · Shell Unix · Pipes · Redirections · Parseur", src: 'Epitech', link: null,
+    desc: {"fr": "Shell complet en C, compatible tcsh : pipes, redirections, séparateurs, variables locales et gestion des jobs.", "en": "Full tcsh-compatible shell in C: pipes, redirections, separators, local variables and job control."},
+    skills: [
+      {"fr": "Analyse lexicale et syntaxique (AST)", "en": "Lexing and parsing (AST)"},
+      {"fr": "Pipes et redirections de descripteurs", "en": "Pipes and file descriptor redirection"},
+      {"fr": "Contrôle des jobs et des signaux", "en": "Job control and signals"},
+      {"fr": "Appels système POSIX avancés", "en": "Advanced POSIX system calls"},
+      {"fr": "Historique, alias et variables locales", "en": "History, aliases and local variables"},
+      {"fr": "Travail en équipe et revue de code", "en": "Teamwork and code review"},
+    ] },
+  { name: "MyLS", stack: "C · Appels système POSIX · stat · opendir", src: 'Epitech', link: null,
+    desc: {"fr": "Réimplémentation de la commande ls en C avec options -l, -a, -R, -d, -r, -t, via les appels système POSIX.", "en": "Reimplementation of the ls command in C with -l, -a, -R, -d, -r, -t options, using POSIX system calls."},
+    skills: [
+      {"fr": "Appels système POSIX (stat, opendir, readdir)", "en": "POSIX system calls (stat, opendir, readdir)"},
+      {"fr": "Manipulation du système de fichiers et des permissions", "en": "Filesystem and permissions handling"},
+      {"fr": "Algorithmes de tri et récursion", "en": "Sorting algorithms and recursion"},
+      {"fr": "Analyse d’options en ligne de commande", "en": "Command-line option parsing"},
+      {"fr": "Gestion mémoire manuelle en C", "en": "Manual memory management in C"},
+    ] },
+  { name: "Sokoban", stack: "C · ncurses · Gestion de terminal", src: 'Epitech', link: null,
+    desc: {"fr": "Jeu Sokoban en C avec interface ncurses : chargement de cartes, déplacements, détection de victoire et de blocage.", "en": "Sokoban game in C with an ncurses interface: map loading, movement, win and deadlock detection."},
+    skills: [
+      {"fr": "Interface terminal avec ncurses", "en": "Terminal UI with ncurses"},
+      {"fr": "Boucle de jeu et gestion des événements clavier", "en": "Game loop and keyboard event handling"},
+      {"fr": "Chargement et validation de cartes", "en": "Map loading and validation"},
+      {"fr": "Logique de jeu (collisions, conditions de victoire)", "en": "Game logic (collisions, win conditions)"},
+      {"fr": "Structures de données en C", "en": "Data structures in C"},
+      {"fr": "Gestion du redimensionnement du terminal", "en": "Terminal resize handling"},
+    ] },
+  { name: "Survivor", stack: "JavaScript · Web · Node.js · API REST", src: 'Epitech', link: null,
+    desc: {"fr": "Application web en JavaScript réalisée en équipe.", "en": "JavaScript web application built as a team."},
+    skills: [
+      {"fr": "Développement JavaScript côté client et serveur", "en": "Client and server JavaScript development"},
+      {"fr": "Intégration d’API REST", "en": "REST API integration"},
+      {"fr": "Manipulation du DOM et gestion d’événements", "en": "DOM manipulation and event handling"},
+      {"fr": "Programmation asynchrone (promesses, async/await)", "en": "Asynchronous programming (promises, async/await)"},
+      {"fr": "Travail en équipe avec Git", "en": "Teamwork with Git"},
+    ] },
+  { name: "Area", stack: "Web · React · Node.js · OAuth2 · API REST · Docker", src: 'Epitech', link: null,
+    desc: {"fr": "Plateforme d’automatisation type IFTTT : serveur, client web et mobile reliant des actions à des réactions via OAuth2 et webhooks.", "en": "IFTTT-like automation platform: server, web and mobile clients linking actions to reactions via OAuth2 and webhooks."},
+    skills: [
+      {"fr": "Architecture client-serveur et API REST", "en": "Client-server architecture and REST API"},
+      {"fr": "Authentification OAuth2 et gestion d’utilisateurs", "en": "OAuth2 authentication and user management"},
+      {"fr": "Intégration de services tiers (API, webhooks)", "en": "Third-party service integration (APIs, webhooks)"},
+      {"fr": "Conteneurisation avec Docker Compose", "en": "Containerization with Docker Compose"},
+      {"fr": "Développement web et mobile", "en": "Web and mobile development"},
+      {"fr": "Gestion de projet et état de l’art technique", "en": "Project management and technology benchmarking"},
+    ] },
+  // projets de mathématiques : lignes du tableau principal, en Python
+  ...MATHS.map((m) => ({ name: m.name, stack: 'Python', src: 'Epitech', link: null,
+    desc: { fr: `${m.topic.fr} : ${m.desc.fr}`, en: `${m.topic.en}: ${m.desc.en}` }, skills: m.skills })),
+];
+
+
+// compétences de technicien informatique (postes ASCII Informatique)
+const TECH_SKILLS = [
+  { fr: 'Diagnostic de pannes', en: 'Hardware troubleshooting' },
+  { fr: 'Remplacement de composants (RAM, SSD, alim, carte mère)', en: 'Component replacement (RAM, SSD, PSU, motherboard)' },
+  { fr: 'Montage et upgrade de PC', en: 'PC assembly & upgrades' },
+  { fr: 'Clonage de disques', en: 'Disk cloning' },
+  { fr: 'Images système et déploiement multi-postes', en: 'System imaging & multi-machine deployment' },
+  { fr: 'Installation Windows / Linux et pilotes', en: 'Windows / Linux & driver installation' },
+  { fr: 'Sauvegarde et récupération de données', en: 'Data backup & recovery' },
+  { fr: 'Partitionnement, UEFI / BIOS', en: 'Partitioning, UEFI / BIOS' },
+  { fr: 'Suppression de malwares', en: 'Malware removal' },
+  { fr: 'Configuration réseau et imprimantes', en: 'Network & printer setup' },
+  { fr: 'Accueil et conseil client', en: 'Customer support & advice' },
+];
+
+// compétences web du poste actuel (Visual InterDev, infrastructure web)
+const WEB_LEGACY_SKILLS = [
+  'Visual InterDev', { fr: 'ASP classique', en: 'Classic ASP' }, 'VBScript', 'JavaScript', 'HTML / CSS',
+  { fr: 'Serveur IIS', en: 'IIS web server' }, { fr: 'SQL Server / ADO', en: 'SQL Server / ADO' },
+  { fr: 'Maintenance d’applications web existantes', en: 'Legacy web app maintenance' },
+  { fr: 'Hébergement, DNS et certificats SSL', en: 'Hosting, DNS & SSL certificates' },
+  { fr: 'Déploiement et mise en production', en: 'Deployment & go-live' },
+];
+
+// compétences de la création du site vitrine (Restaurant Chez Tanh)
+const SHOWCASE_SKILLS = [
+  'Vite', 'HTML / CSS', 'JavaScript', { fr: 'Site vitrine', en: 'Showcase website' },
+  { fr: 'Design responsive (mobile, tablette)', en: 'Responsive design (mobile, tablet)' },
+  { fr: 'Intégration de maquette / UI', en: 'UI / mockup integration' },
+  { fr: 'Menu et galerie photos', en: 'Menu & photo gallery' },
+  { fr: 'Référencement (SEO) de base', en: 'Basic SEO' },
+  { fr: 'Optimisation des images et performances', en: 'Image & performance optimisation' },
+  { fr: 'Mise en ligne (hébergement, nom de domaine)', en: 'Deployment (hosting, domain name)' },
+  { fr: 'Échange avec le client et suivi du projet', en: 'Client communication & project follow-up' },
 ];
 
 const XP = [
-  { role: { fr: 'Stagiaire à temps partiel', en: 'Part-time intern' }, org: 'ASCII Informatique', type: { fr: 'Stage', en: 'Internship' },
+  { role: { fr: 'Stagiaire à temps partiel', en: 'Part-time intern' }, org: 'ASCII Informatique', type: { fr: 'Stage', en: 'Internship' }, skills: [...WEB_LEGACY_SKILLS, ...TECH_SKILLS],
     from: { fr: 'sept. 2026', en: 'Sep 2026' }, to: null, note: { fr: 'Visual InterDev, infrastructure web', en: 'Visual InterDev, web infrastructure' } },
   { role: { fr: 'Serveur', en: 'Waiter' }, org: 'Restaurant Chez Tanh', type: { fr: 'CDD', en: 'Fixed-term' },
     from: { fr: 'juil. 2026', en: 'Jul 2026' }, to: null,
     note: { fr: 'Service en salle, prise de commande, coordination cuisine, caisse, hygiène', en: 'Floor service, orders, kitchen coordination, checkout, hygiene' } },
-  { role: { fr: 'Stagiaire', en: 'Intern' }, org: 'ASCII Informatique', type: { fr: 'Stage', en: 'Internship' },
+  { role: { fr: 'Stagiaire', en: 'Intern' }, org: 'ASCII Informatique', type: { fr: 'Stage', en: 'Internship' }, skills: TECH_SKILLS,
     from: { fr: 'avr. 2025', en: 'Apr 2025' }, to: { fr: 'juil. 2025', en: 'Jul 2025' }, note: { fr: 'Infrastructure web, logiciels internet', en: 'Web infrastructure, internet software' } },
   { role: { fr: 'Stagiaire à temps partiel', en: 'Part-time intern' }, org: 'Restaurant Chez Tanh', type: { fr: 'Stage', en: 'Internship' },
-    from: { fr: 'oct. 2024', en: 'Oct 2024' }, to: { fr: 'févr. 2025', en: 'Feb 2025' }, note: { fr: 'Création de site web', en: 'Website creation' } },
-  { role: { fr: 'Stagiaire', en: 'Intern' }, org: 'ASCII Informatique', type: { fr: 'Stage', en: 'Internship' },
+    from: { fr: 'oct. 2024', en: 'Oct 2024' }, to: { fr: 'févr. 2025', en: 'Feb 2025' }, note: { fr: 'Création de site web', en: 'Website creation' }, skills: SHOWCASE_SKILLS },
+  { role: { fr: 'Stagiaire', en: 'Intern' }, org: 'ASCII Informatique', type: { fr: 'Stage', en: 'Internship' }, skills: TECH_SKILLS,
     from: { fr: 'juil. 2023', en: 'Jul 2023' }, to: { fr: 'déc. 2023', en: 'Dec 2023' }, note: { fr: 'Infrastructure web, logiciels internet', en: 'Web infrastructure, internet software' } },
 ];
 
@@ -98,14 +345,27 @@ const EDU = [
 
 // Groupes de compétences (GitHub + LinkedIn + formations). Le 5e élément optionnel est un id.
 const SKILLS = [
-  [{ fr: 'Langages', en: 'Languages' }, ['C', 'C++', 'Python', 'TypeScript', 'Haskell', 'HTML']],
-  [{ fr: 'Systèmes', en: 'Systems' }, ['Linux', 'POSIX', 'Threads', 'Shells', 'CSFML', 'ROS 2']],
-  [{ fr: 'Web', en: 'Web' }, ['React', 'Vue', 'Node.js', 'Express', 'Vite', 'Vitest']],
+  [{ fr: 'Langages', en: 'Languages' }, ['C', 'C++', 'Python', 'TypeScript', 'JavaScript', 'GDScript', 'Haskell', 'HTML / CSS']],
+  [{ fr: 'Systèmes', en: 'Systems' }, ['Linux', 'POSIX', 'Threads', 'Shells', 'CSFML', 'SDL2', 'SDL3', 'ROS 2']],
+  [{ fr: 'Développement de jeu', en: 'Game development' }, ['Godot 4', 'Unity', { fr: 'UI/UX de jeu', en: 'Game UI/UX' },
+    { fr: 'Programmation événementielle', en: 'Event-driven programming' }, { fr: 'Design de systèmes de jeu', en: 'Game systems design' },
+    { fr: 'Génération procédurale', en: 'Procedural generation' }, { fr: 'Persistance des données', en: 'Data persistence' }]],
+  [{ fr: 'Méthodes', en: 'Methods' }, [{ fr: 'Agile en équipe', en: 'Agile teamwork' }, { fr: 'Assurance qualité & plans de tests', en: 'QA & test planning' },
+    { fr: 'Livraison de versions bêta', en: 'Beta release delivery' }]],
+  [{ fr: 'Web', en: 'Web' }, ['React', 'Vue', 'Node.js', 'Express', 'Vite', 'Vitest', { fr: 'Sites vitrines', en: 'Showcase websites' }, { fr: 'Design responsive', en: 'Responsive design' }, { fr: 'SEO de base', en: 'Basic SEO' }, { fr: 'Optimisation web', en: 'Web performance' }, { fr: 'Hébergement & domaines', en: 'Hosting & domains' }]],
   [{ fr: 'Outils', en: 'Tooling' }, ['Git', 'GitHub', 'Docker', 'GitHub Actions', 'Electron', 'VS Code extensions']],
   [{ fr: 'IA & agents', en: 'AI & agents' }, [{ fr: 'Agents de code IA (Claude Code)', en: 'AI coding agents (Claude Code)' },
     { fr: 'Orchestration multi-agents', en: 'Multi-agent orchestration' }, { fr: 'Assistant vocal IA', en: 'AI voice assistant' },
     { fr: 'Mémoire & compétences d’agents', en: 'Agent memory & skills' }, 'Prompt engineering', 'Deep learning', { fr: 'Réseaux de neurones', en: 'Neural networks' }]],
+  [{ fr: 'Support & maintenance', en: 'Support & maintenance' }, [{ fr: 'Diagnostic matériel', en: 'Hardware diagnostics' }, { fr: 'Composants PC', en: 'PC components' }, { fr: 'Clonage de disques', en: 'Disk cloning' }, { fr: 'Images système', en: 'System imaging' }, { fr: 'Récupération de données', en: 'Data recovery' }, 'Windows / Linux', { fr: 'Réseau', en: 'Networking' }]],
   [{ fr: 'Domaines', en: 'Domains' }, [{ fr: 'Agents IA', en: 'AI agents' }, { fr: 'Simulation robotique', en: 'Robotics simulation' }, { fr: 'IA de jeu', en: 'Game AI' }, { fr: 'Cryptographie', en: 'Cryptography' }], 'domains'],
+  [{ fr: 'Mathématiques', en: 'Mathematics' }, [{ fr: 'Algèbre linéaire', en: 'Linear algebra' }, { fr: 'Géométrie', en: 'Geometry' },
+    { fr: 'Probabilités', en: 'Probability' }, { fr: 'Statistiques', en: 'Statistics' }, { fr: 'Analyse numérique', en: 'Numerical analysis' },
+    { fr: 'Équations différentielles', en: 'Differential equations' }, { fr: 'Optimisation', en: 'Optimisation' },
+    { fr: 'Théorie des graphes', en: 'Graph theory' }, { fr: 'Modélisation', en: 'Modelling' }]],
+  [{ fr: 'Architecture & algorithmes', en: 'Architecture & algorithms' }, ['ECS', 'Plugins (dlopen)', { fr: 'Réseau TCP / UDP', en: 'TCP / UDP networking' },
+    { fr: 'Concurrence (threads, mutex)', en: 'Concurrency (threads, mutex)' }, 'IPC', { fr: 'Shell Unix', en: 'Unix shell' },
+    'Ray tracing', { fr: 'Minimax / alpha-bêta', en: 'Minimax / alpha-beta' }, 'ncurses', 'OAuth2']],
   [{ fr: 'Acquis en formation', en: 'From my studies' }, [{ fr: 'Informatique quantique', en: 'Quantum computing' }, 'Cloud Computing',
     'Cloud Computing and Big Data Platforms', 'Modeling and Formal Methods in Software Engineering',
     { fr: 'Mathématiques', en: 'Mathematics' }, { fr: 'Économie de l’ingénierie', en: 'Engineering economics' }]],
@@ -436,8 +696,10 @@ const SECTIONS = [
         </div>
       </div>
       <div class="block">
-        <p class="h">${t({ fr: 'Domaines', en: 'Domains' })}</p>
-        <ul class="chips">${SKILLS.find((g) => g[2] === 'domains')[1].map((s) => `<li>${esc(t(s))}</li>`).join('')}</ul>
+        <p class="h">${t({ fr: 'Objectif', en: 'Goal' })}</p>
+        <p class="lead">${esc(t({
+          fr: 'Je recherche un stage en génie logiciel pour consolider des bases techniques solides et continuer à progresser. Je suis aussi curieux d’explorer d’autres domaines, comme un stage d’ingénieur développeur IA, un secteur que j’aimerais approfondir à l’avenir. Mon objectif : être aux premières loges des technologies de demain et contribuer à les construire.',
+          en: 'I am looking for a software engineering internship to build rock-solid technical foundations and keep growing. I am also keen to explore other fields, such as an AI developer engineer internship, an area I would like to dig into in the future. My goal: to be at the forefront of tomorrow’s technologies and help build them.' }))}</p>
       </div>`,
   },
   {
@@ -458,13 +720,16 @@ const SECTIONS = [
           ${PROJECTS.filter((p) => !p.feat).map((p, i) => `
             <tr>
               <td>${pad(i + 1)}</td>
-              <td><b>${esc(p.name)}</b>${p.desc ? `<small>${esc(t(p.desc))}</small>` : ''}</td>
+              <td><b>${esc(p.name)}</b>${p.desc ? `<small>${esc(t(p.desc))}</small>` : ''}${p.skills ? `
+                <span class="edu__skills-label">${esc(t({ fr: 'Compétences', en: 'Skills' }))}</span>
+                <ul class="chips chips--sm edu__skills">${p.skills.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul>` : ''}</td>
               <td class="hide-sm">${esc(p.stack)}</td>
               <td><span class="badge badge--done">${esc(p.src)}</span></td>
               <td>${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${ui('repo')}</a>` : `<span class="badge badge--done">${ui('notPublic')}</span>`}</td>
             </tr>`).join('')}
         </tbody>
-      </table>`;
+      </table>
+`;
     },
   },
   {
@@ -484,7 +749,9 @@ const SECTIONS = [
             <tr>
               <td>${pad(i + 1)}</td>
               <td>${esc(t(x.from))} — ${esc(x.to ? t(x.to) : t({ fr: 'aujourd’hui', en: 'present' }))}</td>
-              <td><b>${esc(t(x.role))}</b><small>${esc(t(x.note))}</small></td>
+              <td><b>${esc(t(x.role))}</b><small>${esc(t(x.note))}</small>${x.skills ? `
+                <span class="edu__skills-label">${esc(t({ fr: 'Compétences', en: 'Skills' }))}</span>
+                <ul class="chips chips--sm edu__skills">${x.skills.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul>` : ''}</td>
               <td class="hide-sm">${esc(x.org)}</td>
               <td class="hide-sm">${esc(t(x.type))}</td>
               <td><span class="badge ${x.to ? 'badge--done' : 'badge--on'}">${x.to ? ui('done') : ui('ongoing')}</span></td>
