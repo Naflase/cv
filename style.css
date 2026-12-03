@@ -1396,3 +1396,21 @@ body.city-2d #world { visibility: hidden; }
 
 /* intro de la ville : la déchirure démarre fermée, sans animation d'entrée */
 .p5-instant, .p5-instant * { transition: none !important; }
+
+/* lames : invisibles au repos (en portrait, la grande lame élargie dépassait sur l'écran) */
+.blades { visibility: hidden; }
+.blades.is-in, .blades.is-out { visibility: visible; }
+
+/* paysage très bas (téléphones couchés, ≤ 420 px de haut) : « Retour » remonte à droite du titre
+   et « Suite » disparaît → plus rien ne recouvre le texte en bas de l'écran */
+@media (max-height: 420px) {
+  .page__back {
+    top: calc(var(--sat) + var(--pl-top) + var(--pl-h) + 12px); bottom: auto;
+    left: auto; right: max(4vw, calc(var(--sar) + 12px));
+    font-size: 12px; padding: 5px 12px;
+  }
+  .page__more { display: none; }
+  .page__body { padding-bottom: 16px; }
+  .page__body.has-below { --fb: 28px; }
+  .page__head { padding-right: 110px; }
+}
