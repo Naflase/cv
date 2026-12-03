@@ -290,6 +290,8 @@ export function createCityBackground({ mount, moon } = {}) {
   // Fond CSS rouge : même avant la 1re frame, jamais de blanc ni de noir.
   canvas.style.cssText =
     'position:fixed;inset:0;width:100%;height:100%;z-index:0;' +
+    // mobile : hauteur de la grande fenêtre → la barre d'adresse ne relance pas buildScene
+    (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('height', '100lvh') ? 'bottom:auto;height:100lvh;' : '') +
     'pointer-events:none;display:block;background:' + RED + ';';
   mount.insertBefore(canvas, mount.firstChild);
   const ctx = canvas.getContext('2d');
@@ -2102,7 +2104,7 @@ export function createCityBackground({ mount, moon } = {}) {
       const c = Math.cos(zone.tilt), sn = Math.sin(zone.tilt);
       mx = VPX + px * c - py * sn; my = H0 + px * sn + py * c;
     }
-    if (!neutral || zone !== ZONES[0]) {                  // plan de rubrique / intro : même repère que la ville
+    if (zone !== ZONES[0]) {                              // plan de rubrique : même repère que la ville
       setCam(0.45, 1);
       const X = (cA * mx + cC * my + cE) / DPR, Y = (cB * mx + cD * my + cF) / DPR;
       mx = X; my = Y; s *= 1 + (cam.z - 1) * 0.5;
@@ -2127,9 +2129,14 @@ export function createCityBackground({ mount, moon } = {}) {
       const p = Math.min(1, Math.max(0, (t - introT0) * 1000 / introMs)), e = 1 - Math.pow(1 - p, 4);
       cam.z = INTRO_FROM.z + (1 - INTRO_FROM.z) * e; cam.x = INTRO_FROM.x * (1 - e);
       cam.y = INTRO_FROM.y * (1 - e); cam.r = INTRO_FROM.r * (1 - e);
-      if (p >= 1) introT0 = -1;
-    } else
-    cam.z += (shot.z - cam.z) * dk; cam.x += (shot.x - cam.x) * dk; cam.y += (shot.y - cam.y) * dk; cam.r += (shot.r - cam.r) * dk;
+      if (p >= 1) { introT0 = -1; cam.z = 1; cam.x = 0; cam.y = 0; cam.r = 0; }
+    } else {
+      cam.z += (shot.z - cam.z) * dk; cam.x += (shot.x - cam.x) * dk; cam.y += (shot.y - cam.y) * dk; cam.r += (shot.r - cam.r) * dk;
+      // se cale exactement sur le plan (sinon il n'est jamais tout à fait atteint)
+      if (Math.abs(shot.z - cam.z) + Math.abs(shot.x - cam.x) + Math.abs(shot.y - cam.y) + Math.abs(shot.r - cam.r) < 1e-4) {
+        cam.z = shot.z; cam.x = shot.x; cam.y = shot.y; cam.r = shot.r;
+      }
+    }
 
     ctx.globalAlpha = 1;
     // 1. Fond (profondeur 0,2) — respire sur le tempo. Opaque : pas de clearRect.

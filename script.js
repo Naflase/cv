@@ -1154,7 +1154,7 @@ document.body.classList.toggle('theme-city', theme === 'city');
 /* Fond 2D animé de la ville (city-bg.js, collage rouge/noir/blanc) : remplace la 3D en mode ville.
    La lune y garde la place qu'elle avait à l'écran dans le menu (mémorisée en % ; rayon relatif). */
 let CityBg = null, cityBg = null;
-const cityBgReady = import('./city-bg.js?v=20261203004828').then((m) => { CityBg = m; }).catch(() => {});
+const cityBgReady = import('./city-bg.js?v=20261203113300').then((m) => { CityBg = m; }).catch(() => {});
 function moonSpot() {
   let m = null;
   try { m = JSON.parse(localStorage.getItem('cv-moon') || 'null'); } catch {}
@@ -1176,7 +1176,12 @@ function applyCityBg(on) {
   document.body.classList.toggle('city-2d', !!(on && cityBg));
   world.paused = !!(on && cityBg);
 }
-addEventListener('resize', () => { if (cityBg && theme === 'city') cityBg.setMoon(moonSpot()); }, { passive: true });
+let moonW = innerWidth;
+addEventListener('resize', () => {                       // seulement si la largeur change (pas la barre d'adresse mobile)
+  if (innerWidth === moonW) return;
+  moonW = innerWidth;
+  if (cityBg && theme === 'city') cityBg.setMoon(moonSpot());
+}, { passive: true });
 if (theme === 'city') applyCityBg(true);
 // la lune cliquable : celle du fond 2D en ville, celle de la 3D sur l'océan
 function moonAt(cx, cy) {
@@ -1681,12 +1686,14 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   // Dessinée devant les étoiles et la lune (ordre de rendu) pour qu'ils passent derrière.
   const moonDir = new THREE.Vector3(14, 34, -150).normalize();
   const cloudMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
+    side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, precision: 'highp',
     uniforms: { uTime: { value: 0 }, uMoon: { value: moonDir }, uCity: { value: 0 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `
       uniform float uTime; uniform vec3 uMoon; uniform float uCity; varying vec3 vP;
-      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      // hachage sans sin() : sin() de grands nombres est imprécis sur les GPU mobiles
+      // (Mali / Adreno) → nuages découpés en blocs ; cette version reste stable partout
+      float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
         return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
       float fbm(vec2 p){ float v = 0., a = .5; mat2 r = mat2(.8,.6,-.6,.8);
@@ -1701,6 +1708,7 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
         float n = shape(uv, wind);
         float band = smoothstep(.0, .10, d.y) * (1. - smoothstep(.45, .85, d.y));
         n *= mix(.85, 1., band);
+        n -= smoothstep(.90, .995, dot(d, uMoon)) * .3;   // ciel dégagé autour de la lune (toujours visible et cliquable)
         if (n < .50) discard;
         // --- style anime (cel-shading), dans la DA du site ---
         vec2 toMoon = normalize(uMoon.xz) * .22;
@@ -2008,7 +2016,8 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   let rw = 0, rh = 0, rq = 0;
   function resize() {
     rq = 0;
-    const w = innerWidth, h = innerHeight;
+    // taille réelle de la toile (100lvh sur mobile : stable quand la barre d'adresse bouge)
+    const w = renderer.domElement.clientWidth || innerWidth, h = renderer.domElement.clientHeight || innerHeight;
     if (w === rw && Math.abs(h - rh) < 2) return;
     rw = w; rh = h;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -2044,11 +2053,12 @@ let resolveWorld; const worldReady = new Promise((r) => { resolveWorld = r; });
   world.moonHit = (cx, cy) => {
     mv.copy(moon.position).project(camera);
     if (mv.z > 1) return null;
-    const x = (mv.x * .5 + .5) * innerWidth, y = (-mv.y * .5 + .5) * innerHeight;
+    const CW = renderer.domElement.clientWidth || innerWidth, CH = renderer.domElement.clientHeight || innerHeight;   // toile (100lvh sur mobile)
+    const x = (mv.x * .5 + .5) * CW, y = (-mv.y * .5 + .5) * CH;
     // rayon apparent du disque (≈ 18 % de la taille du sprite)
-    const r = (moon.scale.y * .18) / (moon.position.distanceTo(camera.position) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * innerHeight / 2;
+    const r = (moon.scale.y * .18) / (moon.position.distanceTo(camera.position) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * CH / 2;
     const hit = Math.hypot(cx - x, cy - y) <= Math.max(26, r * 1.15);
-    return { hit, x: x / innerWidth * 100, y: y / innerHeight * 100, r };
+    return { hit, x: x / CW * 100, y: y / CH * 100, r };
   };
   try { if (localStorage.getItem('cv-theme') === 'city') world.setTheme('city'); } catch {}
 
