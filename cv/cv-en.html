@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Résumé - Minh-Phuc Tran</title>
+<style>
+  /* Classic one-page A4 résumé, ATS-friendly (English version of cv.html). */
+  @page { size: A4; margin: 13mm 15mm; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #111; }
+  .page { max-width: 180mm; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 9pt; }
+  h1 { font-size: 19pt; letter-spacing: .5pt; font-weight: 700; }
+  .title { font-size: 10.5pt; margin-top: 2pt; }
+  .contact { margin-top: 4pt; font-size: 9pt; }
+  .contact a { color: #111; text-decoration: none; }
+
+  h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: 1pt; border-bottom: .8pt solid #111;
+       padding-bottom: 1.5pt; margin: 9pt 0 4.5pt; }
+  p.summary { text-align: justify; }
+
+  .item { margin-bottom: 4.5pt; break-inside: avoid; }
+  .row { display: flex; justify-content: space-between; gap: 8pt; }
+  .row b { font-weight: 700; }
+  .date { white-space: nowrap; font-size: 9pt; }
+  .sub { font-style: italic; }
+  ul { margin: 1.5pt 0 0 12pt; }
+  li { margin-bottom: .8pt; }
+
+  .skills div { margin-bottom: 1.5pt; }
+  .skills b { display: inline-block; min-width: 31mm; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Minh-Phuc TRAN</h1>
+    <div class="title">Computer Science student at Epitech - Seeking a 6-month internship starting March 1, 2027</div>
+    <div class="contact">
+      Nice, France &nbsp;|&nbsp; <a href="mailto:minh-phuc.tran@epitech.eu">minh-phuc.tran@epitech.eu</a> &nbsp;|&nbsp;
+      <a href="https://www.linkedin.com/in/minh-phuc-tran-5ba4b7264/">linkedin.com/in/minh-phuc-tran-5ba4b7264</a> &nbsp;|&nbsp;
+      <a href="https://github.com/Naflase">github.com/Naflase</a>
+    </div>
+  </header>
+
+  <h2>Profile</h2>
+  <p class="summary">
+    Epitech student who spent a year at Beijing Jiaotong University in Beijing. I especially enjoy systems programming
+    in C and C++ and I build tools around AI coding assistants. I have completed several web infrastructure internships
+    and also work in hospitality alongside my studies. I am looking for a 6-month software development internship starting March 1, 2027.
+  </p>
+
+  <h2>Education</h2>
+  <div class="item">
+    <div class="row"><span><b>Epitech</b>, Nice</span><span class="date">2022 - 2027</span></div>
+    <div class="sub">School of computer science, project-based learning</div>
+    <div>C, C++, Python, HTML, Linux, GitHub, ROS, quantum computing, cloud computing</div>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Beijing Jiaotong University (北京交通大学)</b>, Beijing, China</span><span class="date">Sep 2025 - Jul 2026</span></div>
+    <div class="sub">Computer Science</div>
+    <div>Deep learning, Linux, mathematics, formal methods in software engineering, cloud and big data, engineering economics, Chinese</div>
+  </div>
+
+  <h2>Work experience</h2>
+  <div class="item">
+    <div class="row"><span><b>Intern</b> - ASCII Informatique, Nice</span><span class="date">2023 - present</span></div>
+    <div class="sub">3 internships: Sep 2026 - present (part-time), Apr - Jul 2025, Jul - Dec 2023</div>
+    <ul>
+      <li>Worked on web infrastructure and internet software.</li>
+      <li>Development with Visual InterDev.</li>
+    </ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Waiter (fixed-term)</b> - Restaurant Chez Tanh, Nice</span><span class="date">Jul 2026 - present</span></div>
+    <ul>
+      <li>Greeting and seating guests, taking orders and table service.</li>
+      <li>Coordination with the kitchen, payments, compliance with hygiene standards.</li>
+    </ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Part-time intern</b> - Restaurant Chez Tanh, Nice</span><span class="date">Oct 2024 - Feb 2025</span></div>
+    <ul><li>Built the restaurant's website.</li></ul>
+  </div>
+
+  <h2>Projects</h2>
+  <div class="item">
+    <div class="row"><span><b>Grand Sage</b> - voice assistant for Claude Code on macOS</span><span class="date">TypeScript, Electron, Python</span></div>
+    <ul><li>Starts with a wake word, remembers what it learns and can learn new commands. Includes a VS Code extension that tracks working time.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>AzaharPlus macOS</b> - open-source 3DS emulator (fork)</span><span class="date">C++, CMake, GitHub Actions</span></div>
+    <ul><li>Apple Silicon Mac build and online lobby. CI fixes (MSVC, zlib, MSYS2, libretro Android).</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>LeRobot arm</b> - SO-101 robotic arm</span><span class="date">Python, ROS 2, MuJoCo, Docker</span></div>
+    <ul><li>Arm control with ROS 2 and simulation in MuJoCo (5th-year project).</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Kanban</b> - multi-user task management app</span><span class="date">React, Express, Drizzle, Docker</span></div>
+    <ul><li>Took over and modernised a legacy codebase.</li></ul>
+  </div>
+  <div class="item">
+    <div><b>Epitech projects:</b> Raytracer, Arcade, Zappy, R-Type, The Plazza (C++), Neural Network, Gomoku, Cryptography, Trade (Python),
+    Panoramix, Minishell, 42sh (C), Area (web).</div>
+  </div>
+
+  <h2>Skills</h2>
+  <div class="skills">
+    <div><b>Languages</b> C, C++, Python, TypeScript, Haskell, HTML</div>
+    <div><b>Systems</b> Linux, POSIX, threads, shell, ROS 2</div>
+    <div><b>Web</b> React, Vue, Node.js, Express, Vite, Vitest</div>
+    <div><b>Tools</b> Git, GitHub, GitHub Actions, Docker, Electron, VS Code extensions</div>
+    <div><b>AI</b> Claude Code, multi-agent workflows, prompt engineering, deep learning</div>
+    <div><b>Languages</b> French, English, Vietnamese, Chinese (HSK 3), Spanish</div>
+  </div>
+
+</div>
+</body>
+</html>

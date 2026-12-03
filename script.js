@@ -15,15 +15,28 @@ const LINKS = {
 };
 // le PDF du CV dans cv/ : plusieurs noms de fichier acceptés (le 1er trouvé est proposé)
 const CV_PDF = ['cv/CV.pdf', 'cv/CV-Minh-Phuc-Tran.pdf', 'cv/CV - Minh-Phuc Tran.pdf', 'cv/cv.pdf'];
+// version anglaise (site en EN) ; si elle manque, on propose la version française
+const CV_PDF_EN = ['cv/CV-EN.pdf', 'cv/CV-en.pdf', 'cv/Resume.pdf', 'cv/CV-Minh-Phuc-Tran-EN.pdf'];
 // On cherche le PDF UNE fois au chargement : le bouton devient ensuite un vrai lien de
 // téléchargement (aucune attente réseau au moment du clic → jamais bloqué, Safari/iOS compris).
-let pdfUrl = null;
-const pdfReady = (async () => {
-  for (const path of CV_PDF) {
+let pdfFr = null, pdfEn = null, pdfUrl = null;
+const firstFound = async (list) => {
+  for (const path of list) {
     const url = encodeURI(path);
-    try { const r = await fetch(url, { method: 'HEAD', cache: 'no-store' }); if (r.ok) { pdfUrl = url; break; } } catch {}
+    try { const r = await fetch(url, { method: 'HEAD', cache: 'no-store' }); if (r.ok) return url; } catch {}
   }
-  document.querySelectorAll('a.opt[data-act="pdf"]').forEach((a) => { if (pdfUrl) a.href = pdfUrl; });
+  return null;
+};
+// PDF selon la langue du site (EN → version anglaise si présente)
+function syncPdf() {
+  const en = typeof state !== 'undefined' && state.lang === 'en';
+  pdfUrl = (en && pdfEn) || pdfFr || pdfEn;
+  const name = en && pdfEn ? 'Resume-Minh-Phuc-Tran-EN.pdf' : 'CV-Minh-Phuc-Tran.pdf';
+  document.querySelectorAll('a.opt[data-act="pdf"]').forEach((a) => { if (pdfUrl) { a.href = pdfUrl; a.download = name; } });
+}
+const pdfReady = (async () => {
+  [pdfFr, pdfEn] = await Promise.all([firstFound(CV_PDF), firstFound(CV_PDF_EN)]);
+  syncPdf();
 })();
 const INTRO_MS = 3600;                        // durée de l'intro (survol de l'océan) avant le menu
 
@@ -792,7 +805,7 @@ const SECTIONS = [
     id: 'autre', label: { fr: 'Autre', en: 'More' }, sub: 'Options', minor: true,
     html: () => `
       <div class="opts" id="opts">
-        <a class="opt" data-act="pdf" href="${pdfUrl || '#'}" download="CV-Minh-Phuc-Tran.pdf" target="_blank" rel="noopener">
+        <a class="opt" data-act="pdf" href="${pdfUrl || '#'}" download="${state.lang === 'en' && pdfEn ? 'Resume-Minh-Phuc-Tran-EN.pdf' : 'CV-Minh-Phuc-Tran.pdf'}" target="_blank" rel="noopener">
           <span class="opt__label">${esc(t({ fr: 'Télécharger le CV', en: 'Download résumé' }))}</span>
           <span class="opt__val">PDF ↓</span>
         </a>
@@ -1139,6 +1152,7 @@ function endIntro() {
 /* Actions de la page « Autre » */
 function toggleLang() {
   state.lang = state.lang === 'fr' ? 'en' : 'fr';
+  syncPdf();
   try { localStorage.setItem('cv-lang', state.lang); } catch {}
   renderStatic();
   renderPage();
