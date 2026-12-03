@@ -373,6 +373,44 @@ const sfx = (() => {
 addEventListener('pointerdown', () => sfx.unlock(), { once: true, capture: true });
 addEventListener('keydown', () => sfx.unlock(), { once: true, capture: true });
 
+/* ---------- Accessibilité (page « Autre ») ----------
+   Chaque réglage est mémorisé (localStorage « cv-a11y ») et appliqué dès le chargement. */
+const A11Y = [
+  { k: 'text', label: { fr: 'Taille du texte', en: 'Text size' }, vals: ['100 %', '115 %', '130 %', '150 %'] },
+  { k: 'contrast', label: { fr: 'Contraste élevé', en: 'High contrast' }, vals: ['OFF', 'ON'] },
+  { k: 'cb', label: { fr: 'Mode daltonien', en: 'Colour-blind mode' },
+    vals: [{ fr: 'Aucun', en: 'None' }, { fr: 'Protanopie', en: 'Protanopia' }, { fr: 'Deutéranopie', en: 'Deuteranopia' },
+           { fr: 'Tritanopie', en: 'Tritanopia' }, { fr: 'Niveaux de gris', en: 'Greyscale' }] },
+  { k: 'calm', label: { fr: 'Réduire les animations', en: 'Reduce motion' }, vals: ['OFF', 'ON'] },
+  { k: 'readable', label: { fr: 'Police lisible (dyslexie)', en: 'Readable font (dyslexia)' }, vals: ['OFF', 'ON'] },
+  { k: 'links', label: { fr: 'Souligner les liens', en: 'Underline links' }, vals: ['OFF', 'ON'] },
+  { k: 'cursor', label: { fr: 'Grand curseur', en: 'Large cursor' }, vals: ['OFF', 'ON'] },
+  { k: 'focus', label: { fr: 'Focus clavier renforcé', en: 'Strong keyboard focus' }, vals: ['OFF', 'ON'] },
+];
+const a11y = (() => {
+  let v = {};
+  try { v = JSON.parse(localStorage.getItem('cv-a11y') || '{}') || {}; } catch {}
+  for (const o of A11Y) if (!Number.isInteger(v[o.k]) || v[o.k] < 0 || v[o.k] >= o.vals.length) v[o.k] = 0;
+  return v;
+})();
+const CB = ['', 'cb-protan', 'cb-deutan', 'cb-tritan', 'cb-gray'];
+function applyA11y() {
+  const b = document.body, h = document.documentElement;
+  h.style.setProperty('--a11y-zoom', [1, 1.15, 1.3, 1.5][a11y.text]);
+  b.classList.toggle('a11y-text', a11y.text > 0);
+  b.classList.toggle('a11y-contrast', !!a11y.contrast);
+  CB.forEach((c, i) => c && b.classList.toggle(c, a11y.cb === i));
+  b.classList.toggle('a11y-calm', !!a11y.calm);
+  b.classList.toggle('a11y-readable', !!a11y.readable);
+  b.classList.toggle('a11y-links', !!a11y.links);
+  b.classList.toggle('a11y-bigcursor', !!a11y.cursor);
+  b.classList.toggle('a11y-focus', !!a11y.focus);
+  try { localStorage.setItem('cv-a11y', JSON.stringify(a11y)); } catch {}
+  try { if (cityBg && theme === 'city') { if (a11y.calm) cityBg.stop(); else cityBg.start(); } } catch { /* décor pas encore créé */ }
+}
+const a11yVal = (o) => { const x = o.vals[a11y[o.k]]; return typeof x === 'string' ? x : t(x); };
+applyA11y();
+
 /* ---------- 4. Sections (pages plein écran) ---------- */
 const SECTIONS = [
   {
@@ -499,6 +537,19 @@ const SECTIONS = [
           <span class="opt__label">${esc(t({ fr: 'Effets sonores', en: 'Sound effects' }))}</span>
           <span class="opt__val"><span class="${sfx.on ? 'on' : ''}">ON</span> / <span class="${sfx.on ? '' : 'on'}">OFF</span></span>
         </button>
+      </div>
+      <p class="h opts__h">${esc(t({ fr: 'Accessibilité', en: 'Accessibility' }))}</p>
+      <div class="opts opts--a11y" role="group" aria-label="${esc(t({ fr: 'Accessibilité', en: 'Accessibility' }))}">
+        ${A11Y.map((o) => `
+        <button class="opt opt--a11y ${a11y[o.k] ? 'is-set' : ''}" type="button" data-act="a11y" data-k="${o.k}"
+          aria-label="${esc(t(o.label))} : ${esc(a11yVal(o))}">
+          <span class="opt__label">${esc(t(o.label))}</span>
+          <span class="opt__val"><span class="on">${esc(a11yVal(o))}</span></span>
+        </button>`).join('')}
+        <button class="opt opt--a11y opt--reset" type="button" data-act="a11y-reset">
+          <span class="opt__label">${esc(t({ fr: 'Réinitialiser l’accessibilité', en: 'Reset accessibility' }))}</span>
+          <span class="opt__val">↺</span>
+        </button>
       </div>`,
   },
 ];
@@ -585,7 +636,8 @@ function setView(v) {
    puis la page / le menu entre en cascade (30 ms entre éléments).
    dir = 'in' (menu → page) ou 'out' (page → menu)
    ========================================================= */
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCED_SYS = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isReduced = () => REDUCED_SYS || document.body.classList.contains('a11y-calm');
 // navigateurs sans @property : les variables animées (--hole…) ne s'interpolent pas → repli CSS
 if (!(window.CSS && CSS.registerProperty)) document.documentElement.classList.add('no-atprop');
 
@@ -718,7 +770,7 @@ function transition(kind, dir, origin, onSwap) {
   let swapped = false;
   const swap = () => { if (swapped) return; swapped = true; fx.swap?.(dir); onSwap(); };   // un seul échange
   const finish = () => { fx.done?.(); state.busy = false; };
-  if (REDUCED) { swap(); finish(); return; }
+  if (isReduced()) { swap(); finish(); return; }
   const r = fx.run(dir, origin, swap);
   if (r && typeof r.then === 'function') { r.then(swap).finally(finish); return; }   // effet piloté par Promise
   setTimeout(swap, r);
@@ -852,6 +904,7 @@ function applyCityBg(on) {
     if (!cityBg) cityBg = CityBg.createCityBackground({ mount: document.body, moon: moonSpot() });
     else cityBg.setMoon(moonSpot());
     cityBg.start();                                    // 1re image dessinée tout de suite
+    if (a11y.calm) cityBg.stop();                        // animations réduites : décor figé
   } else cityBg?.stop();
   document.body.classList.toggle('city-2d', !!(on && cityBg));
   world.paused = !!(on && cityBg);
@@ -918,6 +971,22 @@ pageBody.addEventListener('click', (e) => {
     if (!pdfUrl) { e.preventDefault(); toast(ui('pdfMissing')); } else toast(ui('pdfDl'));
   }
   if (o.dataset.act === 'lang') { sfx.move(); toggleLang(); }
+  if (o.dataset.act === 'a11y') {
+    const def = A11Y.find((x) => x.k === o.dataset.k);
+    a11y[def.k] = (a11y[def.k] + 1) % def.vals.length;
+    applyA11y(); sfx.move();
+    o.classList.toggle('is-set', !!a11y[def.k]);
+    o.querySelector('.opt__val').innerHTML = `<span class="on">${esc(a11yVal(def))}</span>`;
+    o.setAttribute('aria-label', `${t(def.label)} : ${a11yVal(def)}`);
+    toast(`${t(def.label)} : ${a11yVal(def)}`);
+    updateScrollCues();
+  }
+  if (o.dataset.act === 'a11y-reset') {
+    A11Y.forEach((x) => { a11y[x.k] = 0; });
+    applyA11y(); sfx.back(); renderPage(); cascadePage();
+    $('pageBody').querySelector('[data-act="a11y-reset"]')?.focus({ preventScroll: true });
+    toast(t({ fr: 'Accessibilité réinitialisée', en: 'Accessibility reset' }));
+  }
   if (o.dataset.act === 'sfx') {
     sfx.toggle();
     const v = o.querySelector('.opt__val');
