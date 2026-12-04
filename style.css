@@ -725,7 +725,7 @@ button, a, .mitem, .opt { touch-action: manipulation; -webkit-tap-highlight-colo
 @media (max-width: 700px) {
   /* lecteur : pleine largeur, compact, toujours en haut */
   .player { top: 8px; width: calc(100vw - 16px); padding: 6px 12px 6px 8px; gap: 2px; }
-  .player__eq, .player__range { display: none; }
+  .player__eq { display: none; }
   .player__btn { width: 30px; height: 30px; }
   .player__btn--main { width: 36px; height: 36px; }
   .player__title { font-size: 15px; }
@@ -1262,8 +1262,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   }
   .opt, .links a, .page__back, .page__more { min-height: 44px; }
 }
-/* tablettes et téléphones tactiles : le curseur de volume est inutile (iOS l'ignore) → place au titre */
-@media (pointer: coarse) and (max-width: 1100px) { .player__range { display: none; } }
 /* bouton Retour de 44 px : marge basse suffisante sur ordinateurs tactiles */
 @media (pointer: coarse) and (min-width: 1025px) and (min-height: 561px) {
   .page { padding-bottom: calc(74px + var(--sab)); }
@@ -1492,3 +1490,26 @@ body.a11y-focus .mitem:focus-visible { outline: 3px solid #ffd400 !important; }
 /* mentions & avertissement (page « Autre ») */
 .disclaimer { max-width: 980px; display: grid; gap: 8px; font-size: 13px; line-height: 1.55; color: var(--muted); }
 .disclaimer b { color: var(--ice); }
+
+/* volume : sur ordinateur le curseur reste dans la barre ; sur téléphone / tablette tactile,
+   le bouton haut-parleur ouvre une petite fenêtre avec le curseur et un bouton muet */
+.player__pop { display: contents; }
+.player__popmute { display: none; }
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .player__vol { position: relative; }
+  .player__pop {
+    display: none; position: absolute; top: calc(100% + 12px); right: -6px; z-index: 2;
+    align-items: center; gap: 10px; padding: 4px 6px 4px 14px;
+    background: linear-gradient(160deg, rgba(14,42,92,.97), rgba(7,20,43,.98));
+    border: 1px solid rgba(41,230,255,.45); box-shadow: 4px 4px 0 var(--hard);
+  }
+  .player.is-vol-open .player__pop { display: flex; }
+  .player.is-vol-open::after { opacity: 0; }
+  .player__pop .player__range { display: block; width: 150px; height: 44px; }
+  .player__popmute {
+    display: block; min-width: 64px; height: 36px; padding: 0 10px; border: 0; cursor: pointer;
+    font: 800 12px var(--display); letter-spacing: .15em; background: var(--ice); color: var(--navy);
+  }
+  .player__pop .player__range::-webkit-slider-thumb { width: 16px; height: 24px; margin-top: -10px; }
+  .player__pop .player__range::-moz-range-thumb { width: 16px; height: 24px; }
+}

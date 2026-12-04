@@ -1470,30 +1470,68 @@ const music = (() => {
   $('prevBtn').addEventListener('click', () => go(-1));
   $('nextBtn').addEventListener('click', () => go(1));
 
-  /* volume : curseur, muet, molette, touches + / - / M */
-  const range = $('volRange'), muteBtn = $('muteBtn');
-  let lastVol = 60, volTimer = 0;
+  /* volume : curseur, muet, molette, touches + / - / M
+     iOS ignore audio.volume (toujours 100 %) : dans ce cas le son passe par un gain Web Audio,
+     créé au premier geste (règle des navigateurs). */
+  const range = $('volRange'), muteBtn = $('muteBtn'), popMute = $('popMute');
+  let lastVol = 60, curVol = 60, volTimer = 0, actx = null, gain = null;
+  const volLocked = (() => { try { const a = new Audio(); a.volume = .5; return Math.abs(a.volume - .5) > .01; } catch { return false; } })();
+  function wakeAudio() {
+    if (!volLocked) return;
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';   // ignore le mode silencieux, comme <audio>
+        actx = new AC();
+        gain = actx.createGain(); gain.gain.value = curVol / 100;
+        actx.createMediaElementSource(audio).connect(gain).connect(actx.destination);
+      } catch { actx = null; gain = null; return; }
+    }
+    if (actx.state !== 'running') actx.resume().catch(() => {});
+  }
+  if (volLocked) {
+    addEventListener('pointerdown', wakeAudio, true);
+    addEventListener('keydown', wakeAudio, true);
+    audio.addEventListener('play', wakeAudio);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && actx) actx.resume().catch(() => {}); });
+  }
   function setVolume(v, { remember = true, silent = false } = {}) {
     v = Math.max(0, Math.min(100, Math.round(Number.isFinite(v) ? v : 60)));
+    curVol = v;
     audio.volume = v / 100;
+    if (gain) gain.gain.value = v / 100;
     range.value = v; range.style.setProperty('--p', `${v}%`);
     player.dataset.vol = v === 0 ? 'mute' : v < 45 ? 'low' : 'high';
     player.dataset.level = v;
     muteBtn.setAttribute('aria-label', v === 0 ? 'Rétablir le son' : 'Couper le son');
+    popMute.textContent = v === 0 ? 'SON' : 'MUET';
     if (v > 0) lastVol = v;
     if (remember) try { localStorage.setItem('cv-volume', v); } catch {}
     if (silent) return;
     player.classList.add('is-vol-show');
     clearTimeout(volTimer); volTimer = setTimeout(() => player.classList.remove('is-vol-show'), 900);
   }
+  const toggleMute = () => setVolume(curVol > 0 ? 0 : lastVol);
+  // téléphone / tablette tactile : le haut-parleur ouvre la fenêtre du curseur au lieu de couper le son
+  const popMode = matchMedia('(max-width: 700px), (pointer: coarse) and (max-width: 1100px)');
+  const closePop = () => { player.classList.remove('is-vol-open'); muteBtn.setAttribute('aria-expanded', 'false'); };
   range.addEventListener('input', () => setVolume(+range.value));
-  muteBtn.addEventListener('click', () => setVolume(audio.volume > 0 ? 0 : lastVol));
-  player.addEventListener('wheel', (e) => { e.preventDefault(); setVolume(audio.volume * 100 + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
+  muteBtn.addEventListener('click', () => {
+    if (!popMode.matches) return toggleMute();
+    const open = player.classList.toggle('is-vol-open');
+    muteBtn.setAttribute('aria-expanded', String(open));
+  });
+  popMute.addEventListener('click', toggleMute);
+  addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.player__vol')) closePop(); }, true);
+  popMode.addEventListener?.('change', closePop);
+  player.addEventListener('wheel', (e) => { e.preventDefault(); setVolume(curVol + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
   addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePop();
     if (state.view === 'intro' || e.ctrlKey || e.metaKey || e.altKey || e.target === range) return;
-    if (e.key === '+' || e.key === '=') setVolume(audio.volume * 100 + 10);
-    else if (e.key === '-' || e.key === '_') setVolume(audio.volume * 100 - 10);
-    else if (e.key === 'm' || e.key === 'M') setVolume(audio.volume > 0 ? 0 : lastVol);
+    if (e.key === '+' || e.key === '=') setVolume(curVol + 10);
+    else if (e.key === '-' || e.key === '_') setVolume(curVol - 10);
+    else if (e.key === 'm' || e.key === 'M') toggleMute();
   });
   let saved = 60;
   try { const raw = localStorage.getItem('cv-volume'); if (raw !== null && Number.isFinite(+raw)) saved = +raw; } catch {}
