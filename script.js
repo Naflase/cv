@@ -830,6 +830,21 @@ const SECTIONS = [
           <span class="opt__label">${esc(t({ fr: 'Réinitialiser l’accessibilité', en: 'Reset accessibility' }))}</span>
           <span class="opt__val">↺</span>
         </button>
+      </div>
+      <p class="h opts__h">${esc(t({ fr: 'Mentions & avertissement', en: 'Legal notice & disclaimer' }))}</p>
+      <div class="block disclaimer">
+        <p>${esc(t({
+          fr: 'Site personnel de présentation (CV) réalisé par Minh-Phuc Tran, sans but commercial. Le code, les textes et les visuels originaux sont © 2026 Minh-Phuc Tran, tous droits réservés.',
+          en: 'Personal portfolio (résumé) website made by Minh-Phuc Tran, non-commercial. Original code, texts and visuals are © 2026 Minh-Phuc Tran, all rights reserved.' }))}</p>
+        <p><b>${esc(t({ fr: 'Musiques', en: 'Music' }))}</b> : ${esc(t({
+          fr: 'les musiques du lecteur sont diffusées pour un usage strictement personnel et non commercial. Elles restent la propriété de leurs auteurs et ayants droit ; aucune n’est vendue ni proposée au téléchargement. Sur simple demande d’un ayant droit, la piste concernée sera retirée.',
+          en: 'the tracks in the player are played for strictly personal, non-commercial use only. They remain the property of their authors and rights holders; none are sold or offered for download. Any track will be removed upon request from a rights holder.' }))}</p>
+        <p><b>${esc(t({ fr: 'Direction artistique', en: 'Art direction' }))}</b> : ${esc(t({
+          fr: 'le style visuel s’inspire des jeux Persona 3 Reload et Persona 5 (marques de leurs propriétaires respectifs) ; tous les décors, effets et sons sont des créations originales. Ce site n’est ni affilié ni approuvé par leurs éditeurs.',
+          en: 'the visual style is inspired by the games Persona 3 Reload and Persona 5 (trademarks of their respective owners); all scenery, effects and sounds are original creations. This site is not affiliated with or endorsed by their publishers.' }))}</p>
+        <p><b>${esc(t({ fr: 'Données', en: 'Data' }))}</b> : ${esc(t({
+          fr: 'aucun cookie ni outil de suivi. Seules vos préférences (langue, volume, décor, accessibilité) sont enregistrées localement dans votre navigateur.',
+          en: 'no cookies or tracking. Only your preferences (language, volume, scenery, accessibility) are stored locally in your browser.' }))}</p>
       </div>`,
   },
 ];
